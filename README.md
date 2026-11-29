@@ -184,15 +184,13 @@ Metrik evaluasi dihitung secara otomatis:
 
 # 📸 Tampilan Antarmuka
 
-> Ganti gambar berikut dengan screenshot dashboard asli Anda yang berada di folder `docs/`.
+![Dashboard](docs/Dashboard.png)
+![XGBoost Model](docs/XGBoost.png)
+![LSTM Model](docs/lstm.png)
+![Hybrid Model](docs/Hybrid.png)
+![Model Evaluation](docs/Evaluation.png)
 
-Contoh:
 
-```markdown
-![Dashboard](docs/dashboard.png)
-```
-
----
 
 # 🛠️ Tech Stack
 
