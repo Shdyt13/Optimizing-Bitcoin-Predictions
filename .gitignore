@@ -12,3 +12,7 @@ env/
 # OS Files
 .DS_Store
 Thumbs.db
+desktop.ini
+
+# Excluded Reports
+docs/Laporan/
