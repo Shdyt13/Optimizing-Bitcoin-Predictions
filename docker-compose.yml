@@ -1,0 +1,20 @@
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: btc-predictor-backend
+    ports:
+      - "5000:5000"
+    volumes:
+      # Persistensi otomatis hasil eksperimen, model terlatih, log Excel, dan data ke host
+      - ./backend/models:/app/models
+      - ./backend/models_experiment:/app/models_experiment
+      - ./backend/data:/app/data
+      - ./backend/uploads:/app/uploads
+    environment:
+      - PYTHONUNBUFFERED=1
+      - TF_CPP_MIN_LOG_LEVEL=2
+      - KERAS_HOME=/tmp/.keras
+      - TZ=Asia/Jakarta
+    restart: unless-stopped

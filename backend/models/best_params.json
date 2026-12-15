@@ -2,9 +2,9 @@
     "1": {
         "xgb": {
             "n_estimators": 200,
-            "learning_rate": 0.1,
+            "learning_rate": 0.05,
             "max_depth": 3,
-            "subsample": 1.0,
+            "subsample": 0.8,
             "colsample_bytree": 0.7
         },
         "lstm": {
@@ -20,8 +20,8 @@
             "n_estimators": 100,
             "learning_rate": 0.05,
             "max_depth": 3,
-            "subsample": 1.0,
-            "colsample_bytree": 0.7
+            "subsample": 0.7,
+            "colsample_bytree": 0.8
         },
         "lstm": {
             "units": 128,
@@ -34,17 +34,17 @@
     "7": {
         "xgb": {
             "n_estimators": 100,
-            "learning_rate": 0.1,
+            "learning_rate": 0.05,
             "max_depth": 3,
             "subsample": 0.7,
             "colsample_bytree": 1.0
         },
         "lstm": {
             "units": 128,
-            "dropout": 0.1,
-            "learning_rate": 0.001,
+            "dropout": 0.2,
+            "learning_rate": 0.0005,
             "batch_size": 16,
-            "best_epoch": 23
+            "best_epoch": 16
         }
     }
 }

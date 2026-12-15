@@ -15,30 +15,33 @@ import {
 import { Line, Bar } from 'react-chartjs-2';
 import zoomPlugin from 'chartjs-plugin-zoom';
 import {
-  Upload,
   BrainCircuit,
-  TrendingUp,
-  Target,
-  Bot,
+  Trees,
+  Workflow,
   BarChart3,
-  RotateCcw,
-  AlertTriangle,
+  SlidersHorizontal,
   LineChart,
-  Inbox,
-  CalendarCheck,
+  Table2,
+  CalendarDays,
+  UploadCloud,
+  FileCheck2,
   FileSpreadsheet,
-  Sliders,
+  TrendingUp,
+  Database,
+  Cpu,
+  Layers,
+  Activity,
   Play,
+  RotateCcw,
+  Sun,
+  Moon,
   CheckCircle2,
+  AlertTriangle,
   Terminal,
   Award,
   Filter,
-  Sun,
-  Moon,
-  Database,
-  Layers,
-  Activity,
-  Cpu
+  Inbox,
+  Gauge
 } from 'lucide-react';
 import * as XLSX from 'xlsx';
 
@@ -52,27 +55,137 @@ const COLORS = {
   lstm: '#10b981',
   lstmBg: 'rgba(16, 185, 129, 0.85)',
   hybrid: '#a855f7',
-  hybridBg: 'rgba(168, 85, 247, 0.85)'
+  hybridBg: 'rgba(168, 85, 247, 0.85)',
+  btc: '#f7931a'
 };
+
+function BitcoinLogo({ size = 46 }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 64 64"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-label="Bitcoin Logo"
+      style={{
+        display: 'block',
+        flexShrink: 0,
+        filter: 'drop-shadow(0 6px 14px rgba(247, 147, 26, 0.38))'
+      }}
+    >
+      <defs>
+        <linearGradient id="btcGrad" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#FBBF24" />
+          <stop offset="48%" stopColor="#F7931A" />
+          <stop offset="100%" stopColor="#EA580C" />
+        </linearGradient>
+      </defs>
+      <circle cx="32" cy="32" r="30" fill="url(#btcGrad)" />
+      <circle cx="32" cy="32" r="28.5" stroke="rgba(255,255,255,0.28)" strokeWidth="1.5" />
+      <g transform="rotate(-12 32 32)" fill="#FFFFFF">
+        <path d="M38.8 29.7c1.9-1.3 3-3.3 2.7-6-.4-3.7-3.4-5.4-7.6-5.9V13h-3.4v4.7h-2.7V13h-3.4v4.8h-6.1v3.7h2.4c1.3 0 1.8.6 1.8 1.5v16.7c0 .8-.4 1.3-1.5 1.3h-2.5l-.7 4h6.6v4.9h3.4V45h2.7v4.9h3.4V45c5.7-.3 9.5-2 10-7.2.4-4-1.5-6.6-5.1-8.1zM27.9 21.4c2.4 0 6.5-.6 6.5 3.1 0 3.6-4.1 3.1-6.5 3.1v-6.2zm0 19.3v-7.1c2.9 0 7.7-.7 7.7 3.6 0 4.1-4.8 3.5-7.7 3.5z" />
+      </g>
+    </svg>
+  );
+}
+
+function IconBadge({ icon, color, bg, size = 32, radius = 9 }) {
+  return (
+    <span
+      style={{
+        width: `${size}px`,
+        height: `${size}px`,
+        borderRadius: `${radius}px`,
+        backgroundColor: bg || `${color}18`,
+        border: `1px solid ${color}35`,
+        color,
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        flexShrink: 0
+      }}
+    >
+      {icon}
+    </span>
+  );
+}
+
+function SectionHeading({ icon, color, title, T }) {
+  return (
+    <div
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        gap: '10px',
+        borderBottom: `1px solid ${T.border}`,
+        paddingBottom: '11px',
+        marginBottom: '18px'
+      }}
+    >
+      <IconBadge icon={icon} color={color} size={28} radius={8} />
+      <h4 style={{ margin: 0, color: T.textPrimary, fontSize: '14.5px', fontWeight: '700', letterSpacing: '-0.01em' }}>
+        {title}
+      </h4>
+    </div>
+  );
+}
+
+function ModelBadge({ name, T }) {
+  const lower = String(name || '').toLowerCase();
+  const isLstm = lower.includes('lstm') && !lower.includes('hybrid');
+  const isHybrid = lower.includes('hybrid');
+  const color = isHybrid ? COLORS.hybrid : isLstm ? COLORS.lstm : COLORS.xgb;
+  const bg = isHybrid ? T.purpleSoft : isLstm ? T.emeraldSoft : T.dangerSoft;
+  const icon = isHybrid
+    ? <Workflow size={14} strokeWidth={2} />
+    : isLstm
+      ? <BrainCircuit size={14} strokeWidth={2} />
+      : <Trees size={14} strokeWidth={2} />;
+
+  return (
+    <span
+      style={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: '6px',
+        padding: '5px 11px',
+        borderRadius: '8px',
+        fontWeight: '700',
+        fontSize: '12px',
+        backgroundColor: bg,
+        color,
+        border: `1px solid ${color}40`,
+        whiteSpace: 'nowrap'
+      }}
+    >
+      {icon}
+      <span>{name}</span>
+    </span>
+  );
+}
 
 const THEME_TOKENS = {
   dark: {
     // 60% Dominant Surface
-    bgPrimary: '#0b0f17',
-    bgElevated: '#111827',
+    bgPrimary: '#070b14',
+    bgAmbient: 'radial-gradient(ellipse 80% 42% at 50% -10%, rgba(247, 147, 26, 0.08), rgba(59, 130, 246, 0.06) 45%, transparent 75%)',
+    bgElevated: '#0d1424',
     // 30% Secondary Cards / Panels
-    bgCard: '#161f30',
-    bgCardAlt: '#1c273c',
-    bgSubtle: '#1e293b',
-    bgInput: '#0f172a',
+    bgCard: '#111a2e',
+    bgCardAlt: '#162138',
+    bgSubtle: '#1a2742',
+    bgInput: '#0b1220',
     // Borders & Dividers
-    border: '#263248',
-    borderStrong: '#334155',
+    border: 'rgba(148, 163, 184, 0.14)',
+    borderStrong: 'rgba(148, 163, 184, 0.26)',
     // Typography
     textPrimary: '#f8fafc',
     textSecondary: '#cbd5e1',
     textMuted: '#94a3b8',
     // 10% Accent & Status Tokens
+    btc: '#f7931a',
+    btcSoft: 'rgba(247, 147, 26, 0.14)',
     accent: '#3b82f6',
     accentSoft: 'rgba(59, 130, 246, 0.14)',
     emerald: '#10b981',
@@ -84,23 +197,25 @@ const THEME_TOKENS = {
     danger: '#ef4444',
     dangerSoft: 'rgba(239, 68, 68, 0.14)',
     // Table & Chart
-    tableRowEven: '#161f30',
-    tableRowOdd: '#131b2a',
-    tableHeaderBg: '#1e293b',
+    tableRowEven: '#111a2e',
+    tableRowOdd: '#0e1627',
+    tableRowHover: 'rgba(59, 130, 246, 0.07)',
+    tableHeaderBg: '#162238',
     bestRowBg: 'rgba(245, 158, 11, 0.12)',
     championRowBg: 'rgba(16, 185, 129, 0.11)',
-    chartGrid: 'rgba(148, 163, 184, 0.12)',
+    chartGrid: 'rgba(148, 163, 184, 0.11)',
     chartTick: '#94a3b8',
-    shadow: '0 10px 30px -10px rgba(0, 0, 0, 0.55)'
+    shadow: '0 14px 36px -12px rgba(0, 0, 0, 0.65), 0 1px 0 rgba(255, 255, 255, 0.03) inset'
   },
   light: {
     // 60% Dominant Surface
-    bgPrimary: '#f1f5f9',
+    bgPrimary: '#f4f6fa',
+    bgAmbient: 'radial-gradient(ellipse 80% 42% at 50% -10%, rgba(247, 147, 26, 0.08), rgba(37, 99, 235, 0.05) 45%, transparent 75%)',
     bgElevated: '#f8fafc',
     // 30% Secondary Cards / Panels
     bgCard: '#ffffff',
     bgCardAlt: '#f8fafc',
-    bgSubtle: '#f1f5f9',
+    bgSubtle: '#eef2f6',
     bgInput: '#ffffff',
     // Borders & Dividers
     border: '#e2e8f0',
@@ -110,6 +225,8 @@ const THEME_TOKENS = {
     textSecondary: '#334155',
     textMuted: '#64748b',
     // 10% Accent & Status Tokens
+    btc: '#ea580c',
+    btcSoft: 'rgba(247, 147, 26, 0.12)',
     accent: '#2563eb',
     accentSoft: 'rgba(37, 99, 235, 0.08)',
     emerald: '#059669',
@@ -123,12 +240,13 @@ const THEME_TOKENS = {
     // Table & Chart
     tableRowEven: '#ffffff',
     tableRowOdd: '#f8fafc',
+    tableRowHover: 'rgba(37, 99, 235, 0.04)',
     tableHeaderBg: '#0f172a',
     bestRowBg: '#fef9c3',
     championRowBg: '#f0fdf4',
     chartGrid: 'rgba(15, 23, 42, 0.07)',
     chartTick: '#475569',
-    shadow: '0 4px 20px -4px rgba(15, 23, 42, 0.06)'
+    shadow: '0 8px 24px -6px rgba(15, 23, 42, 0.07), 0 1px 2px rgba(15, 23, 42, 0.04)'
   }
 };
 
@@ -179,6 +297,7 @@ function App() {
   const [expSubTab, setExpSubTab] = useState('best');
   const [trialHorizonFilter, setTrialHorizonFilter] = useState('all');
   const [trialBestOnly, setTrialBestOnly] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
   const logContainerRef = useRef(null);
 
   const fetchExperimentStatus = async () => {
@@ -228,26 +347,40 @@ function App() {
     }
   };
 
-  const handleFileTestChange = (e) => {
-    const selectedFile = e.target.files[0];
+  const validateAndSetTestFile = (selectedFile, clearInputFn) => {
     if (!selectedFile) return;
 
     if (!selectedFile.name.toLowerCase().endsWith('.csv')) {
       alert('Access Denied: Please upload the Testing dataset in .csv format!');
-      e.target.value = '';
+      if (clearInputFn) clearInputFn();
       setFileTest(null);
       return;
     }
 
     if (selectedFile.size > 5 * 1024 * 1024) {
       alert('File is too large! Maximum allowed is 5MB.');
-      e.target.value = '';
+      if (clearInputFn) clearInputFn();
       setFileTest(null);
       return;
     }
 
     setFileTest(selectedFile);
     resetErrors();
+  };
+
+  const handleFileTestChange = (e) => {
+    const inputEl = e.target;
+    validateAndSetTestFile(inputEl.files[0], () => { inputEl.value = ''; });
+  };
+
+  const handleDropTestFile = (e) => {
+    e.preventDefault();
+    setIsDragging(false);
+    if (isTabDisabled) return;
+    const dropped = e.dataTransfer?.files?.[0];
+    if (dropped) {
+      validateAndSetTestFile(dropped);
+    }
   };
 
   const resetErrors = () => {
@@ -774,25 +907,52 @@ function App() {
 
     return (
       <div className="v60-grid-2" style={{ marginBottom: '28px' }}>
-        <div className="v60-card" style={{ padding: '22px 24px', backgroundColor: T.bgCardAlt, borderLeft: `5px solid ${winnerColor}`, borderRadius: '12px', border: `1px solid ${T.border}`, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
-            <Award size={16} color={winnerColor} />
-            <span style={{ color: T.textMuted, fontSize: '12px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.06em' }}>Accuracy Champion (Lowest Mean MAPE)</span>
+        <div
+          className="v60-card"
+          style={{
+            padding: '22px 24px',
+            backgroundColor: T.bgCardAlt,
+            borderRadius: '14px',
+            border: `1px solid ${T.border}`,
+            borderLeft: `5px solid ${winnerColor}`,
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'center',
+            gap: '10px'
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <IconBadge icon={<Award size={16} strokeWidth={2} />} color={winnerColor} size={30} radius={8} />
+            <span style={{ color: T.textMuted, fontSize: '11.5px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+              Accuracy Champion (Lowest Mean MAPE)
+            </span>
           </div>
-          <strong style={{ fontSize: '26px', color: winnerColor, letterSpacing: '-0.02em' }}>{winner}</strong>
+          <strong style={{ fontSize: '25px', color: winnerColor, letterSpacing: '-0.02em' }}>{winner}</strong>
         </div>
-        <div className="v60-card" style={{ padding: '20px 24px', backgroundColor: T.bgCardAlt, borderRadius: '12px', border: `1px solid ${T.border}` }}>
-          <h4 style={{ margin: '0 0 12px 0', color: T.textMuted, fontSize: '12px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.06em' }}>Average Error Across Horizons (MAPE)</h4>
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', fontSize: '13.5px' }}>
-            <span style={{ color: COLORS.lstm, fontWeight: '700' }}>LSTM:</span>
+
+        <div className="v60-card" style={{ padding: '20px 24px', backgroundColor: T.bgCardAlt, borderRadius: '14px', border: `1px solid ${T.border}` }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '14px' }}>
+            <IconBadge icon={<Gauge size={16} strokeWidth={2} />} color={T.accent} size={28} radius={8} />
+            <h4 style={{ margin: 0, color: T.textMuted, fontSize: '11.5px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+              Average Error Across Horizons (MAPE)
+            </h4>
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '9px', fontSize: '13.5px' }}>
+            <span style={{ color: COLORS.lstm, fontWeight: '700', display: 'inline-flex', alignItems: 'center', gap: '7px' }}>
+              <BrainCircuit size={14} strokeWidth={2} /> LSTM
+            </span>
             <span className="v60-mono" style={{ fontWeight: '700', color: T.textPrimary }}>{resultLSTM ? `${formatNumber(mapeLSTM)}%` : 'Not evaluated'}</span>
           </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', fontSize: '13.5px' }}>
-            <span style={{ color: COLORS.xgb, fontWeight: '700' }}>XGBoost:</span>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '9px', fontSize: '13.5px' }}>
+            <span style={{ color: COLORS.xgb, fontWeight: '700', display: 'inline-flex', alignItems: 'center', gap: '7px' }}>
+              <Trees size={14} strokeWidth={2} /> XGBoost
+            </span>
             <span className="v60-mono" style={{ fontWeight: '700', color: T.textPrimary }}>{resultXGB ? `${formatNumber(mapeXGB)}%` : 'Not evaluated'}</span>
           </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13.5px' }}>
-            <span style={{ color: COLORS.hybrid, fontWeight: '700' }}>Hybrid (LSTM+XGB):</span>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '13.5px' }}>
+            <span style={{ color: COLORS.hybrid, fontWeight: '700', display: 'inline-flex', alignItems: 'center', gap: '7px' }}>
+              <Workflow size={14} strokeWidth={2} /> Hybrid (LSTM+XGB)
+            </span>
             <span className="v60-mono" style={{ fontWeight: '700', color: T.textPrimary }}>{resultHybrid ? `${formatNumber(mapeHybrid)}%` : 'Not evaluated'}</span>
           </div>
         </div>
@@ -800,144 +960,165 @@ function App() {
     );
   }, [resultXGB, resultLSTM, resultHybrid, T]);
 
-  const renderTabContent = (algo, result, loading, error, colorBtn, title, description) => (
-    <div className="v60-panel" style={{ padding: '28px', backgroundColor: T.bgCard, border: `1px solid ${T.border}`, borderRadius: '14px', boxShadow: T.shadow }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '22px', flexWrap: 'wrap', gap: '12px' }}>
-        <div>
-          <h3 style={{ color: T.textPrimary, margin: '0 0 4px 0', fontSize: '18px', fontWeight: '700', display: 'flex', alignItems: 'center', gap: '10px', letterSpacing: '-0.01em' }}>
-            {algo === 'xgboost' && <Target size={22} color={colorBtn} />}
-            {algo === 'lstm' && <BrainCircuit size={22} color={colorBtn} />}
-            {algo === 'hybrid' && <Bot size={22} color={colorBtn} />}
-            {title} Prediction Engine
-          </h3>
-          <p style={{ margin: 0, fontSize: '13px', color: T.textMuted }}>
-            Out-of-sample testing &amp; direct multi-horizon forecasting (H+1, H+3, H+7) using pre-trained artifacts in <span className="v60-mono">models/</span>
-          </p>
-        </div>
-        <span style={{ fontSize: '12px', padding: '6px 14px', backgroundColor: T.bgSubtle, border: `1px solid ${T.border}`, borderRadius: '999px', color: T.textSecondary, fontWeight: '600' }}>
-          {description}
-        </span>
-      </div>
+  const renderTabContent = (algo, result, loading, error, colorBtn, title, description) => {
+    const algoIcon = algo === 'xgboost'
+      ? <Trees size={20} strokeWidth={2} />
+      : algo === 'lstm'
+        ? <BrainCircuit size={20} strokeWidth={2} />
+        : <Workflow size={20} strokeWidth={2} />;
 
-      {error && (
-        <div style={{ backgroundColor: T.dangerSoft, color: T.danger, padding: '14px 18px', borderRadius: '10px', marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '10px', fontWeight: '600', fontSize: '13.5px', border: `1px solid ${T.danger}40` }}>
-          <AlertTriangle size={19} /> {error}
+    return (
+      <div className="v60-panel" style={{ padding: '28px', backgroundColor: T.bgCard, border: `1px solid ${T.border}`, borderRadius: '16px', boxShadow: T.shadow }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '22px', flexWrap: 'wrap', gap: '12px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '13px' }}>
+            <IconBadge icon={algoIcon} color={colorBtn} size={42} radius={11} />
+            <div>
+              <h3 style={{ color: T.textPrimary, margin: '0 0 3px 0', fontSize: '18px', fontWeight: '700', letterSpacing: '-0.015em' }}>
+                {title} Prediction Engine
+              </h3>
+              <p style={{ margin: 0, fontSize: '13px', color: T.textMuted }}>
+                Out-of-sample testing &amp; direct multi-horizon forecasting (H+1, H+3, H+7) using pre-trained artifacts in <span className="v60-mono">models/</span>
+              </p>
+            </div>
+          </div>
+          <span style={{ fontSize: '12px', padding: '6px 14px', backgroundColor: T.bgSubtle, border: `1px solid ${T.border}`, borderRadius: '999px', color: T.textSecondary, fontWeight: '600' }}>
+            {description}
+          </span>
         </div>
-      )}
 
-      <button
-        className="v60-btn-primary"
-        onClick={() => handlePredict(algo)}
-        disabled={loading}
-        style={{
-          display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '10px',
-          width: '100%', padding: '15px 20px',
-          backgroundColor: loading ? T.borderStrong : colorBtn,
-          color: '#ffffff', border: 'none', borderRadius: '10px',
-          fontWeight: '700', fontSize: '15px', cursor: loading ? 'wait' : 'pointer',
-          marginBottom: result ? '28px' : '4px',
-          boxShadow: loading ? 'none' : `0 6px 18px -4px ${colorBtn}65`
-        }}
-      >
-        {loading ? (
-          <>
-            <span style={{ width: '18px', height: '18px', border: '2.5px solid rgba(255,255,255,0.3)', borderTop: '2.5px solid white', borderRadius: '50%', display: 'inline-block', animation: 'spin 0.9s linear infinite' }} />
-            Evaluating Model on Testing Dataset...
-          </>
-        ) : (
-          <>
-            <TrendingUp size={19} /> Run {title} Prediction
-          </>
+        {error && (
+          <div style={{ backgroundColor: T.dangerSoft, color: T.danger, padding: '14px 18px', borderRadius: '10px', marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '10px', fontWeight: '600', fontSize: '13.5px', border: `1px solid ${T.danger}40` }}>
+            <AlertTriangle size={18} strokeWidth={2} /> {error}
+          </div>
         )}
-      </button>
 
-      {result && (
-        <div style={{ border: `1px solid ${T.border}`, padding: '24px', borderRadius: '12px', backgroundColor: T.bgElevated }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', flexWrap: 'wrap', gap: '12px' }}>
-            <h4 style={{ color: T.textPrimary, margin: 0, fontSize: '15.5px', fontWeight: '700', display: 'flex', alignItems: 'center', gap: '9px' }}>
-              <LineChart size={19} color={colorBtn} /> Hasil Evaluasi Testing &amp; Proyeksi Harga ({result.info_data?.data_testing_mentah} Baris Data Uji)
-            </h4>
-            <button
-              className="v60-btn"
-              onClick={() => handleExportSingleModelExcel(title, result)}
-              style={{
-                display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '9px 16px',
-                backgroundColor: '#107c41', color: 'white', border: 'none', borderRadius: '8px',
-                cursor: 'pointer', fontSize: '13px', fontWeight: '600', boxShadow: '0 2px 8px rgba(16,124,65,0.3)'
-              }}
-            >
-              <FileSpreadsheet size={16} /> Download Hasil Testing {title} (Excel)
-            </button>
-          </div>
+        <button
+          className="v60-btn-primary"
+          onClick={() => handlePredict(algo)}
+          disabled={loading}
+          style={{
+            display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '10px',
+            width: '100%', padding: '15px 20px',
+            background: loading ? T.borderStrong : `linear-gradient(135deg, ${colorBtn} 0%, ${colorBtn}dd 100%)`,
+            color: '#ffffff', border: 'none', borderRadius: '11px',
+            fontWeight: '700', fontSize: '15px', cursor: loading ? 'wait' : 'pointer',
+            marginBottom: result ? '28px' : '4px',
+            boxShadow: loading ? 'none' : `0 8px 22px -6px ${colorBtn}70`
+          }}
+        >
+          {loading ? (
+            <>
+              <span style={{ width: '18px', height: '18px', border: '2.5px solid rgba(255,255,255,0.3)', borderTop: '2.5px solid white', borderRadius: '50%', display: 'inline-block', animation: 'spin 0.9s linear infinite' }} />
+              Evaluating Model on Testing Dataset...
+            </>
+          ) : (
+            <>
+              <TrendingUp size={18} strokeWidth={2.2} /> Run {title} Prediction
+            </>
+          )}
+        </button>
 
-          {/* Tabel Ringkasan Metrik Evaluasi Testing */}
-          <div style={{ borderRadius: '10px', overflowX: 'auto', border: `1px solid ${T.border}`, marginBottom: '24px', backgroundColor: T.bgCard }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
-              <thead>
-                <tr style={{ backgroundColor: T.tableHeaderBg, color: '#f8fafc', textAlign: 'center', borderBottom: `1px solid ${T.border}` }}>
-                  <th style={{ padding: '12px 14px', whiteSpace: 'nowrap', fontWeight: '600' }}>Horizon Prediksi</th>
-                  <th style={{ padding: '12px 14px', whiteSpace: 'nowrap', fontWeight: '600' }}>Jumlah Data Testing</th>
-                  <th style={{ padding: '12px 14px', textAlign: 'right', whiteSpace: 'nowrap', fontWeight: '600' }}>Testing RMSE (IDR)</th>
-                  <th style={{ padding: '12px 14px', textAlign: 'right', whiteSpace: 'nowrap', fontWeight: '600' }}>Testing MAE (IDR)</th>
-                  <th style={{ padding: '12px 14px', textAlign: 'right', whiteSpace: 'nowrap', fontWeight: '600' }}>Testing MAPE (%)</th>
-                  <th style={{ padding: '12px 14px', textAlign: 'right', whiteSpace: 'nowrap', fontWeight: '600' }}>Proyeksi Harga Ke Depan</th>
-                </tr>
-              </thead>
-              <tbody>
-                {[1, 3, 7].map((hari, idx) => {
-                  const ev = result.evaluasi[String(hari)];
-                  return (
-                    <tr key={hari} style={{ backgroundColor: idx % 2 === 0 ? T.tableRowEven : T.tableRowOdd, borderBottom: `1px solid ${T.border}` }}>
-                      <td style={{ padding: '12px 14px', textAlign: 'center', fontWeight: '700', whiteSpace: 'nowrap' }}>
-                        <span style={{ padding: '4px 11px', borderRadius: '999px', fontSize: '12px', ...getHorizonBadgeStyle(hari) }}>
-                          H+{hari} ({hari} Hari)
-                        </span>
-                      </td>
-                      <td style={{ padding: '12px 14px', textAlign: 'center', color: T.textSecondary, whiteSpace: 'nowrap' }}>
-                        {result.info_data?.data_testing_mentah} Baris ({ev?.evaluasi_detail?.actual?.length || result.info_data?.sekuens_testing} Sekuens)
-                      </td>
-                      <td className="v60-mono" style={{ padding: '12px 14px', textAlign: 'right', fontWeight: '700', color: T.textPrimary, whiteSpace: 'nowrap' }}>
-                        Rp {Number(ev?.RMSE || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                      </td>
-                      <td className="v60-mono" style={{ padding: '12px 14px', textAlign: 'right', color: T.textSecondary, whiteSpace: 'nowrap' }}>
-                        Rp {Number(ev?.MAE || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                      </td>
-                      <td className="v60-mono" style={{ padding: '12px 14px', textAlign: 'right', fontWeight: '700', color: colorBtn, whiteSpace: 'nowrap' }}>
-                        {Number(ev?.MAPE || 0).toFixed(3)}%
-                      </td>
-                      <td className="v60-mono" style={{ padding: '12px 14px', textAlign: 'right', fontWeight: '700', color: T.emerald, whiteSpace: 'nowrap' }}>
-                        {formatIDR(result.hasil_prediksi[hari])}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+        {result && (
+          <div style={{ border: `1px solid ${T.border}`, padding: '24px', borderRadius: '14px', backgroundColor: T.bgElevated }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', flexWrap: 'wrap', gap: '12px' }}>
+              <h4 style={{ color: T.textPrimary, margin: 0, fontSize: '15.5px', fontWeight: '700', display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <IconBadge icon={<LineChart size={16} strokeWidth={2} />} color={colorBtn} size={30} radius={8} />
+                <span>Hasil Evaluasi Testing &amp; Proyeksi Harga ({result.info_data?.data_testing_mentah} Baris Data Uji)</span>
+              </h4>
+              <button
+                className="v60-btn"
+                onClick={() => handleExportSingleModelExcel(title, result)}
+                style={{
+                  display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '9px 16px',
+                  backgroundColor: '#107c41', color: 'white', border: 'none', borderRadius: '9px',
+                  cursor: 'pointer', fontSize: '13px', fontWeight: '600', boxShadow: '0 2px 10px rgba(16,124,65,0.28)'
+                }}
+              >
+                <FileSpreadsheet size={16} strokeWidth={2} /> Download Hasil Testing {title} (Excel)
+              </button>
+            </div>
 
-          <div className="v60-grid-3" style={{ marginBottom: '24px' }}>
-            {[1, 3, 7].map(hari => (
-              <div key={hari} className="v60-card" style={{ backgroundColor: T.bgCard, padding: '18px 20px', borderRadius: '10px', textAlign: 'center', border: `1px solid ${T.border}` }}>
-                <div style={{ fontSize: '11.5px', color: T.textMuted, fontWeight: '700', marginBottom: '8px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                  Proyeksi {hari} Hari Ke Depan (H+{hari})
+            {/* Tabel Ringkasan Metrik Evaluasi Testing */}
+            <div style={{ borderRadius: '11px', overflowX: 'auto', border: `1px solid ${T.border}`, marginBottom: '24px', backgroundColor: T.bgCard }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
+                <thead>
+                  <tr style={{ backgroundColor: T.tableHeaderBg, color: '#f8fafc', textAlign: 'center', borderBottom: `1px solid ${T.border}` }}>
+                    <th style={{ padding: '12px 14px', whiteSpace: 'nowrap', fontWeight: '600' }}>Horizon Prediksi</th>
+                    <th style={{ padding: '12px 14px', whiteSpace: 'nowrap', fontWeight: '600' }}>Jumlah Data Testing</th>
+                    <th style={{ padding: '12px 14px', textAlign: 'right', whiteSpace: 'nowrap', fontWeight: '600' }}>Testing RMSE (IDR)</th>
+                    <th style={{ padding: '12px 14px', textAlign: 'right', whiteSpace: 'nowrap', fontWeight: '600' }}>Testing MAE (IDR)</th>
+                    <th style={{ padding: '12px 14px', textAlign: 'right', whiteSpace: 'nowrap', fontWeight: '600' }}>Testing MAPE (%)</th>
+                    <th style={{ padding: '12px 14px', textAlign: 'right', whiteSpace: 'nowrap', fontWeight: '600' }}>Proyeksi Harga Ke Depan</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {[1, 3, 7].map((hari, idx) => {
+                    const ev = result.evaluasi[String(hari)];
+                    return (
+                      <tr key={hari} className="v60-row" style={{ backgroundColor: idx % 2 === 0 ? T.tableRowEven : T.tableRowOdd, borderBottom: `1px solid ${T.border}` }}>
+                        <td style={{ padding: '12px 14px', textAlign: 'center', fontWeight: '700', whiteSpace: 'nowrap' }}>
+                          <span style={{ padding: '4px 11px', borderRadius: '999px', fontSize: '12px', ...getHorizonBadgeStyle(hari) }}>
+                            H+{hari} ({hari} Hari)
+                          </span>
+                        </td>
+                        <td style={{ padding: '12px 14px', textAlign: 'center', color: T.textSecondary, whiteSpace: 'nowrap' }}>
+                          {result.info_data?.data_testing_mentah} Baris ({ev?.evaluasi_detail?.actual?.length || result.info_data?.sekuens_testing} Sekuens)
+                        </td>
+                        <td className="v60-mono" style={{ padding: '12px 14px', textAlign: 'right', fontWeight: '700', color: T.textPrimary, whiteSpace: 'nowrap' }}>
+                          Rp {Number(ev?.RMSE || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        </td>
+                        <td className="v60-mono" style={{ padding: '12px 14px', textAlign: 'right', color: T.textSecondary, whiteSpace: 'nowrap' }}>
+                          Rp {Number(ev?.MAE || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        </td>
+                        <td className="v60-mono" style={{ padding: '12px 14px', textAlign: 'right', fontWeight: '700', color: colorBtn, whiteSpace: 'nowrap' }}>
+                          {Number(ev?.MAPE || 0).toFixed(3)}%
+                        </td>
+                        <td className="v60-mono" style={{ padding: '12px 14px', textAlign: 'right', fontWeight: '700', color: T.emerald, whiteSpace: 'nowrap' }}>
+                          {formatIDR(result.hasil_prediksi[hari])}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="v60-grid-3" style={{ marginBottom: '24px' }}>
+              {[1, 3, 7].map(hari => (
+                <div
+                  key={hari}
+                  className="v60-card"
+                  style={{
+                    backgroundColor: T.bgCard,
+                    padding: '18px 20px',
+                    borderRadius: '12px',
+                    textAlign: 'center',
+                    border: `1px solid ${T.border}`,
+                    borderTop: `3px solid ${colorBtn}`
+                  }}
+                >
+                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '11.5px', color: T.textMuted, fontWeight: '700', marginBottom: '8px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                    <CalendarDays size={13} strokeWidth={2} color={colorBtn} />
+                    <span>Proyeksi {hari} Hari Ke Depan (H+{hari})</span>
+                  </div>
+                  <div className="v60-mono" style={{ fontSize: '20.5px', color: colorBtn, fontWeight: '700' }}>
+                    {formatIDR(result.hasil_prediksi[hari])}
+                  </div>
                 </div>
-                <div className="v60-mono" style={{ fontSize: '20px', color: colorBtn, fontWeight: '700' }}>
-                  {formatIDR(result.hasil_prediksi[hari])}
-                </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
 
-          <div style={{ height: '390px', width: '100%', padding: '16px', backgroundColor: T.bgCard, border: `1px solid ${T.border}`, borderRadius: '10px' }}>
-            <Line data={getChartData(result, colorBtn)} options={chartOptionsIDR} />
+            <div style={{ height: '390px', width: '100%', padding: '16px', backgroundColor: T.bgCard, border: `1px solid ${T.border}`, borderRadius: '12px' }}>
+              <Line data={getChartData(result, colorBtn)} options={chartOptionsIDR} />
+            </div>
+            <p style={{ textAlign: 'center', fontSize: '12px', color: T.textMuted, marginTop: '12px', marginBottom: 0 }}>
+              *Historical window connected to H+1, H+3, and H+7 out-of-sample forward projections.
+            </p>
           </div>
-          <p style={{ textAlign: 'center', fontSize: '12px', color: T.textMuted, marginTop: '12px', marginBottom: 0 }}>
-            *Historical window connected to H+1, H+3, and H+7 out-of-sample forward projections.
-          </p>
-        </div>
-      )}
-    </div>
-  );
+        )}
+      </div>
+    );
+  };
 
   const renderExperimentTab = () => {
     const hasExpData = (expState.xgb_experiments?.length > 0) || (expState.lstm_experiments?.length > 0) || (expState.best_parameters?.length > 0);
@@ -947,20 +1128,32 @@ function App() {
       return rawLine
         .replace(/✅/g, '[OK]')
         .replace(/▶/g, '[RUN]')
-        .replace(/❌/g, '[ERR]');
+        .replace(/❌/g, '[ERR]')
+        .replace(/📊/g, '[DATA]')
+        .replace(/🔍/g, '[TUNE]')
+        .replace(/🌲/g, '[XGB]')
+        .replace(/🧠/g, '[LSTM]')
+        .replace(/🚀/g, '[TRAIN]')
+        .replace(/🎯/g, '[TARGET]')
+        .replace(/🤖/g, '[HYBRID]')
+        .replace(/⏭️?/g, '[SKIP]')
+        .replace(/🔄/g, '[RESUME]');
     };
 
     return (
-      <div className="v60-panel" style={{ padding: '28px', backgroundColor: T.bgCard, border: `1px solid ${T.border}`, borderRadius: '14px', boxShadow: T.shadow }}>
+      <div className="v60-panel" style={{ padding: '28px', backgroundColor: T.bgCard, border: `1px solid ${T.border}`, borderRadius: '16px', boxShadow: T.shadow }}>
         {/* Header & Action Buttons */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '22px', flexWrap: 'wrap', gap: '15px' }}>
-          <div>
-            <h3 style={{ color: T.textPrimary, margin: '0 0 5px 0', fontSize: '18px', fontWeight: '700', display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <Sliders size={22} color={T.accent} /> Full Exhaustive Combination Tuning &amp; Model Training
-            </h3>
-            <p style={{ margin: 0, fontSize: '13px', color: T.textMuted }}>
-              Mencari parameter terbaik pada Data Training (2020–2024 Train, 2025 Validation) lalu melatih model final (100% Data 2020–2025) dan menyimpannya ke folder <b style={{ color: T.textSecondary }}>models/</b>.
-            </p>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '13px' }}>
+            <IconBadge icon={<SlidersHorizontal size={20} strokeWidth={2} />} color={T.accent} size={42} radius={11} />
+            <div>
+              <h3 style={{ color: T.textPrimary, margin: '0 0 3px 0', fontSize: '18px', fontWeight: '700', letterSpacing: '-0.015em' }}>
+                Full Exhaustive Combination Tuning &amp; Model Training
+              </h3>
+              <p style={{ margin: 0, fontSize: '13px', color: T.textMuted }}>
+                Mencari parameter terbaik pada Data Training (2020–2024 Train, 2025 Validation) lalu melatih model final (100% Data 2020–2025) dan menyimpannya ke folder <b style={{ color: T.textSecondary }}>models/</b>.
+              </p>
+            </div>
           </div>
           <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
             <button
@@ -987,11 +1180,15 @@ function App() {
                 </>
               ) : expState.status === 'completed' ? (
                 <>
-                  <CheckCircle2 size={17} /> Model Tersimpan di models/ (Klik untuk Tuning Ulang)
+                  <CheckCircle2 size={17} strokeWidth={2} /> Model Tersimpan di models/ (Klik untuk Tuning Ulang)
+                </>
+              ) : (expState.status === 'paused' || (expState.progress_percent > 0 && expState.status !== 'completed')) ? (
+                <>
+                  <Play size={17} strokeWidth={2} /> Lanjutkan Eksperimen dari Checkpoint ({expState.progress_percent}%)
                 </>
               ) : (
                 <>
-                  <Play size={17} /> Mulai Hyperparameter Tuning &amp; Training
+                  <Play size={17} strokeWidth={2} /> Mulai Hyperparameter Tuning &amp; Training
                 </>
               )}
             </button>
@@ -1005,16 +1202,17 @@ function App() {
                 cursor: 'pointer', fontSize: '13.5px', fontWeight: '600'
               }}
             >
-              <FileSpreadsheet size={17} /> Export Log Tuning (Excel)
+              <FileSpreadsheet size={17} strokeWidth={2} /> Export Log Tuning (Excel)
             </button>
           </div>
         </div>
 
         {/* Spesifikasi Kandidat Parameter */}
         <div className="v60-grid-2" style={{ marginBottom: '22px' }}>
-          <div style={{ backgroundColor: T.bgElevated, padding: '16px 20px', borderRadius: '10px', border: `1px solid ${T.border}` }}>
-            <h4 style={{ margin: '0 0 10px 0', color: COLORS.lstm, fontSize: '13.5px', fontWeight: '700', display: 'flex', alignItems: 'center', gap: '7px' }}>
-              <BrainCircuit size={16} /> Ruang Kandidat Hyperparameter LSTM (72 Kombinasi / Horizon)
+          <div className="v60-card" style={{ backgroundColor: T.bgElevated, padding: '18px 20px', borderRadius: '12px', border: `1px solid ${T.border}` }}>
+            <h4 style={{ margin: '0 0 12px 0', color: COLORS.lstm, fontSize: '13.5px', fontWeight: '700', display: 'flex', alignItems: 'center', gap: '9px' }}>
+              <IconBadge icon={<BrainCircuit size={15} strokeWidth={2} />} color={COLORS.lstm} size={28} radius={8} />
+              <span>Ruang Kandidat Hyperparameter LSTM (72 Kombinasi / Horizon)</span>
             </h4>
             <div style={{ fontSize: '12px', color: T.textSecondary, lineHeight: '1.75', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4px 12px' }}>
               <div><b style={{ color: T.textPrimary }}>Arsitektur:</b> Sequential (2 Layer LSTM)</div>
@@ -1026,9 +1224,10 @@ function App() {
             </div>
           </div>
 
-          <div style={{ backgroundColor: T.bgElevated, padding: '16px 20px', borderRadius: '10px', border: `1px solid ${T.border}` }}>
-            <h4 style={{ margin: '0 0 10px 0', color: COLORS.xgb, fontSize: '13.5px', fontWeight: '700', display: 'flex', alignItems: 'center', gap: '7px' }}>
-              <Target size={16} /> Ruang Kandidat Hyperparameter XGBoost (243 Kombinasi / Horizon)
+          <div className="v60-card" style={{ backgroundColor: T.bgElevated, padding: '18px 20px', borderRadius: '12px', border: `1px solid ${T.border}` }}>
+            <h4 style={{ margin: '0 0 12px 0', color: COLORS.xgb, fontSize: '13.5px', fontWeight: '700', display: 'flex', alignItems: 'center', gap: '9px' }}>
+              <IconBadge icon={<Trees size={15} strokeWidth={2} />} color={COLORS.xgb} size={28} radius={8} />
+              <span>Ruang Kandidat Hyperparameter XGBoost (243 Kombinasi / Horizon)</span>
             </h4>
             <div style={{ fontSize: '12px', color: T.textSecondary, lineHeight: '1.75', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4px 12px' }}>
               <div><b style={{ color: T.textPrimary }}>Model:</b> XGBRegressor (Seed 42, n_jobs=1)</div>
@@ -1042,7 +1241,7 @@ function App() {
         </div>
 
         {/* Status Bar & Progress */}
-        <div style={{ backgroundColor: T.accentSoft, border: `1px solid ${T.accent}40`, borderRadius: '10px', padding: '16px 20px', marginBottom: '22px' }}>
+        <div style={{ backgroundColor: T.accentSoft, border: `1px solid ${T.accent}40`, borderRadius: '12px', padding: '16px 20px', marginBottom: '22px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', flexWrap: 'wrap', gap: '10px' }}>
             <div>
               <span style={{ fontSize: '11px', textTransform: 'uppercase', fontWeight: '700', color: T.accent, letterSpacing: '0.06em', display: 'block' }}>Status Proses Saat Ini</span>
@@ -1062,15 +1261,16 @@ function App() {
 
         {/* Live Terminal Log */}
         <div style={{ marginBottom: '24px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px', color: T.textPrimary, fontWeight: '700', fontSize: '13.5px' }}>
-            <Terminal size={17} color={T.accent} /> Live Proses Hyperparameter Tuning &amp; Training Model
+          <div style={{ display: 'flex', alignItems: 'center', gap: '9px', marginBottom: '10px', color: T.textPrimary, fontWeight: '700', fontSize: '13.5px' }}>
+            <IconBadge icon={<Terminal size={14} strokeWidth={2} />} color={T.accent} size={26} radius={7} />
+            <span>Live Proses Hyperparameter Tuning &amp; Training Model</span>
           </div>
           <div
             ref={logContainerRef}
             className="v60-mono"
             style={{
               backgroundColor: '#090d16', color: '#a6e22e',
-              fontSize: '12px', padding: '14px 16px', borderRadius: '10px', height: '200px',
+              fontSize: '12px', padding: '14px 16px', borderRadius: '11px', height: '200px',
               overflowY: 'auto', lineHeight: '1.65', border: `1px solid ${T.borderStrong}`
             }}
           >
@@ -1078,10 +1278,16 @@ function App() {
               expState.logs.map((line, idx) => {
                 const cleaned = sanitizeLogLine(line);
                 const isOk = cleaned.includes('[OK]');
-                const isRun = cleaned.includes('[RUN]');
+                const isRun = cleaned.includes('[RUN]') || cleaned.includes('[TUNE]') || cleaned.includes('[TRAIN]');
+                const isWarn = cleaned.includes('[SKIP]') || cleaned.includes('[RESUME]');
                 const isErr = cleaned.includes('[ERR]');
                 return (
-                  <div key={idx} style={{ color: isOk ? '#34d399' : isRun ? '#60a5fa' : isErr ? '#f87171' : '#cbd5e1' }}>
+                  <div
+                    key={idx}
+                    style={{
+                      color: isOk ? '#34d399' : isRun ? '#60a5fa' : isWarn ? '#fbbf24' : isErr ? '#f87171' : '#cbd5e1'
+                    }}
+                  >
                     {cleaned}
                   </div>
                 );
@@ -1098,16 +1304,16 @@ function App() {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', marginBottom: '18px', borderBottom: `1px solid ${T.border}`, paddingBottom: '14px', flexWrap: 'wrap' }}>
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
             {[
-              { id: 'best', label: `Best Parameters Terpilih (${expState.best_parameters?.length || 0})`, icon: <Award size={15} /> },
-              { id: 'lstm', label: `Riwayat Kombinasi LSTM (${expState.lstm_experiments?.length || 0})`, icon: <BrainCircuit size={15} /> },
-              { id: 'xgb', label: `Riwayat Kombinasi XGBoost (${expState.xgb_experiments?.length || 0})`, icon: <Target size={15} /> }
+              { id: 'best', label: `Best Parameters Terpilih (${expState.best_parameters?.length || 0})`, icon: <Award size={15} strokeWidth={2} /> },
+              { id: 'lstm', label: `Riwayat Kombinasi LSTM (${expState.lstm_experiments?.length || 0})`, icon: <BrainCircuit size={15} strokeWidth={2} /> },
+              { id: 'xgb', label: `Riwayat Kombinasi XGBoost (${expState.xgb_experiments?.length || 0})`, icon: <Trees size={15} strokeWidth={2} /> }
             ].map(tab => (
               <button
                 key={tab.id}
                 onClick={() => setExpSubTab(tab.id)}
                 style={{
                   display: 'inline-flex', alignItems: 'center', gap: '7px',
-                  padding: '9px 16px', borderRadius: '8px',
+                  padding: '9px 16px', borderRadius: '9px',
                   border: `1px solid ${expSubTab === tab.id ? T.accent : T.border}`,
                   cursor: 'pointer', fontWeight: '600', fontSize: '13px', transition: 'all 0.2s',
                   backgroundColor: expSubTab === tab.id ? T.accent : T.bgElevated,
@@ -1122,8 +1328,8 @@ function App() {
           {/* Filter Bar untuk Riwayat Trial LSTM & XGBoost */}
           {(expSubTab === 'lstm' || expSubTab === 'xgb') && (
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', backgroundColor: T.bgElevated, padding: '5px 10px', borderRadius: '8px', border: `1px solid ${T.border}`, fontSize: '12px', color: T.textSecondary }}>
-                <Filter size={13} color={T.accent} />
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', backgroundColor: T.bgElevated, padding: '5px 10px', borderRadius: '9px', border: `1px solid ${T.border}`, fontSize: '12px', color: T.textSecondary }}>
+                <Filter size={13} strokeWidth={2} color={T.accent} />
                 <b>Horizon:</b>
                 {['all', '1', '3', '7'].map(h => (
                   <button
@@ -1140,14 +1346,14 @@ function App() {
                 ))}
               </div>
 
-              <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', backgroundColor: trialBestOnly ? T.amberSoft : T.bgElevated, padding: '6px 12px', borderRadius: '8px', border: `1px solid ${trialBestOnly ? T.amber : T.border}`, fontSize: '12px', fontWeight: '700', color: trialBestOnly ? T.amber : T.textSecondary, cursor: 'pointer' }}>
+              <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', backgroundColor: trialBestOnly ? T.amberSoft : T.bgElevated, padding: '6px 12px', borderRadius: '9px', border: `1px solid ${trialBestOnly ? T.amber : T.border}`, fontSize: '12px', fontWeight: '700', color: trialBestOnly ? T.amber : T.textSecondary, cursor: 'pointer' }}>
                 <input
                   type="checkbox"
                   checked={trialBestOnly}
                   onChange={(e) => setTrialBestOnly(e.target.checked)}
                   style={{ cursor: 'pointer' }}
                 />
-                <Award size={13} color={trialBestOnly ? T.amber : T.textMuted} /> Best Parameter Saja
+                <Award size={13} strokeWidth={2} color={trialBestOnly ? T.amber : T.textMuted} /> Best Parameter Saja
               </label>
             </div>
           )}
@@ -1230,6 +1436,7 @@ function App() {
                             return (
                               <tr
                                 key={idx}
+                                className="v60-row"
                                 style={{
                                   backgroundColor: isHorizonOverallChampion ? T.championRowBg : (idx % 2 === 0 ? T.tableRowEven : T.tableRowOdd),
                                   borderBottom: `1px solid ${T.border}`
@@ -1241,16 +1448,7 @@ function App() {
                                   </span>
                                 </td>
                                 <td style={{ padding: '13px 16px', whiteSpace: 'nowrap' }}>
-                                  <span style={{
-                                    display: 'inline-flex', alignItems: 'center', gap: '6px',
-                                    padding: '5px 12px', borderRadius: '8px', fontWeight: '700', fontSize: '12px',
-                                    backgroundColor: isLstm ? T.emeraldSoft : T.dangerSoft,
-                                    color: isLstm ? COLORS.lstm : COLORS.xgb,
-                                    border: `1px solid ${isLstm ? COLORS.lstm : COLORS.xgb}40`
-                                  }}>
-                                    {isLstm ? <BrainCircuit size={14} /> : <Target size={14} />}
-                                    {row.Algorithm}
-                                  </span>
+                                  <ModelBadge name={row.Algorithm} T={T} />
                                 </td>
                                 <td style={{ padding: '13px 16px' }}>
                                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '7px' }}>
@@ -1326,6 +1524,7 @@ function App() {
                               return (
                                 <tr
                                   key={idx}
+                                  className="v60-row"
                                   style={{
                                     backgroundColor: isBest ? T.bestRowBg : idx % 2 === 0 ? T.tableRowEven : T.tableRowOdd,
                                     borderBottom: isBest ? `2px solid ${T.amber}` : `1px solid ${T.border}`,
@@ -1414,6 +1613,7 @@ function App() {
                               return (
                                 <tr
                                   key={idx}
+                                  className="v60-row"
                                   style={{
                                     backgroundColor: isBest ? T.bestRowBg : idx % 2 === 0 ? T.tableRowEven : T.tableRowOdd,
                                     borderBottom: isBest ? `2px solid ${T.amber}` : `1px solid ${T.border}`,
@@ -1484,15 +1684,18 @@ function App() {
     const availableResult = resultXGB || resultLSTM || resultHybrid;
 
     return (
-      <div className="v60-panel" style={{ padding: '28px', backgroundColor: T.bgCard, border: `1px solid ${T.border}`, borderRadius: '14px', boxShadow: T.shadow }}>
+      <div className="v60-panel" style={{ padding: '28px', backgroundColor: T.bgCard, border: `1px solid ${T.border}`, borderRadius: '16px', boxShadow: T.shadow }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px', flexWrap: 'wrap', gap: '12px' }}>
-          <div>
-            <h3 style={{ color: T.textPrimary, margin: '0 0 4px 0', fontSize: '18px', fontWeight: '700', display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <BarChart3 size={22} color={COLORS.actual} /> Model Evaluation &amp; Comparison (Out-of-Sample Testing)
-            </h3>
-            <p style={{ margin: 0, fontSize: '13px', color: T.textMuted }}>
-              Perbandingan metrik RMSE, MAE, MAPE, dan kurva prediksi antar algoritma pada dataset testing yang diunggah.
-            </p>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '13px' }}>
+            <IconBadge icon={<BarChart3 size={20} strokeWidth={2} />} color={COLORS.actual} size={42} radius={11} />
+            <div>
+              <h3 style={{ color: T.textPrimary, margin: '0 0 3px 0', fontSize: '18px', fontWeight: '700', letterSpacing: '-0.015em' }}>
+                Model Evaluation &amp; Comparison (Out-of-Sample Testing)
+              </h3>
+              <p style={{ margin: 0, fontSize: '13px', color: T.textMuted }}>
+                Perbandingan metrik RMSE, MAE, MAPE, dan kurva prediksi antar algoritma pada dataset testing yang diunggah.
+              </p>
+            </div>
           </div>
           {availableResult && (
             <button
@@ -1500,18 +1703,20 @@ function App() {
               onClick={handleExportExcel}
               style={{
                 display: 'flex', alignItems: 'center', gap: '7px', padding: '10px 18px',
-                backgroundColor: '#107c41', color: 'white', border: 'none', borderRadius: '8px',
-                cursor: 'pointer', fontSize: '13.5px', fontWeight: '600', boxShadow: '0 2px 8px rgba(16,124,65,0.3)'
+                backgroundColor: '#107c41', color: 'white', border: 'none', borderRadius: '9px',
+                cursor: 'pointer', fontSize: '13.5px', fontWeight: '600', boxShadow: '0 2px 10px rgba(16,124,65,0.28)'
               }}
             >
-              <FileSpreadsheet size={17} /> Export Comparison to Excel
+              <FileSpreadsheet size={17} strokeWidth={2} /> Export Comparison to Excel
             </button>
           )}
         </div>
 
         {!availableResult ? (
-          <div style={{ textAlign: 'center', padding: '60px 20px', color: T.textMuted, backgroundColor: T.bgElevated, borderRadius: '12px', border: `1.5px dashed ${T.borderStrong}` }}>
-            <Inbox size={44} color={T.textMuted} style={{ margin: '0 auto 14px auto', opacity: 0.7 }} />
+          <div style={{ textAlign: 'center', padding: '60px 20px', color: T.textMuted, backgroundColor: T.bgElevated, borderRadius: '14px', border: `1.5px dashed ${T.borderStrong}` }}>
+            <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '14px' }}>
+              <IconBadge icon={<Inbox size={26} strokeWidth={1.8} />} color={T.accent} size={56} radius={14} />
+            </div>
             <h3 style={{ margin: '0 0 8px 0', color: T.textPrimary, fontSize: '17px' }}>No Evaluation Data Yet</h3>
             <p style={{ margin: 0, fontSize: '14px' }}>Please run a prediction on one of the algorithm tabs first to view the comprehensive comparison analysis.</p>
           </div>
@@ -1519,18 +1724,21 @@ function App() {
           <div>
             {insightSummary}
 
-            <h4 style={{ color: T.textPrimary, fontSize: '14.5px', fontWeight: '700', borderBottom: `1px solid ${T.border}`, paddingBottom: '10px', marginBottom: '18px' }}>
-              1. Research Dataset Proportion (Explicit Split)
-            </h4>
+            <SectionHeading
+              icon={<Database size={15} strokeWidth={2} />}
+              color={COLORS.actual}
+              title="1. Research Dataset Proportion (Explicit Split)"
+              T={T}
+            />
             <div className="v60-grid-2" style={{ marginBottom: '32px' }}>
-              <div className="v60-card" style={{ backgroundColor: T.bgElevated, padding: '20px', borderRadius: '11px', border: `1px solid ${T.border}`, borderLeft: `4px solid ${COLORS.actual}`, textAlign: 'center' }}>
+              <div className="v60-card" style={{ backgroundColor: T.bgElevated, padding: '20px', borderRadius: '12px', border: `1px solid ${T.border}`, borderLeft: `4px solid ${COLORS.actual}`, textAlign: 'center' }}>
                 <span style={{ fontSize: '11.5px', color: COLORS.actual, display: 'block', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '6px' }}>
                   Training Data (Learning Base)
                 </span>
                 <strong className="v60-mono" style={{ fontSize: '24px', color: T.textPrimary }}>{availableResult.info_data.data_training_mentah} Rows</strong>
                 <div style={{ fontSize: '12px', color: T.textMuted, marginTop: '4px' }}>({availableResult.info_data.sekuens_training} Fit Sequences)</div>
               </div>
-              <div className="v60-card" style={{ backgroundColor: T.bgElevated, padding: '20px', borderRadius: '11px', border: `1px solid ${T.border}`, borderLeft: `4px solid ${COLORS.xgb}`, textAlign: 'center' }}>
+              <div className="v60-card" style={{ backgroundColor: T.bgElevated, padding: '20px', borderRadius: '12px', border: `1px solid ${T.border}`, borderLeft: `4px solid ${COLORS.xgb}`, textAlign: 'center' }}>
                 <span style={{ fontSize: '11.5px', color: COLORS.xgb, display: 'block', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '6px' }}>
                   Testing Data (Out-of-Sample Evaluation)
                 </span>
@@ -1539,17 +1747,20 @@ function App() {
               </div>
             </div>
 
-            <h4 style={{ color: T.textPrimary, fontSize: '14.5px', fontWeight: '700', borderBottom: `1px solid ${T.border}`, paddingBottom: '10px', marginBottom: '18px' }}>
-              2. Prediction vs. Actual Visualization (Testing Data)
-            </h4>
-            <div className="v60-card" style={{ marginBottom: '32px', padding: '22px', border: `1px solid ${T.border}`, borderRadius: '12px', backgroundColor: T.bgElevated }}>
+            <SectionHeading
+              icon={<LineChart size={15} strokeWidth={2} />}
+              color={COLORS.lstm}
+              title="2. Prediction vs. Actual Visualization (Testing Data)"
+              T={T}
+            />
+            <div className="v60-card" style={{ marginBottom: '32px', padding: '22px', border: `1px solid ${T.border}`, borderRadius: '13px', backgroundColor: T.bgElevated }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '18px', flexWrap: 'wrap', gap: '10px' }}>
                 <span style={{ fontSize: '14px', color: T.textSecondary, fontWeight: '600' }}>Target Horizon Review:</span>
                 <select
                   value={evalHorizon}
                   onChange={(e) => setEvalHorizon(e.target.value)}
                   style={{
-                    padding: '9px 16px', borderRadius: '8px', border: `1px solid ${T.borderStrong}`,
+                    padding: '9px 16px', borderRadius: '9px', border: `1px solid ${T.borderStrong}`,
                     fontWeight: '700', fontSize: '13px', outline: 'none', cursor: 'pointer',
                     backgroundColor: T.bgCard, color: T.textPrimary
                   }}
@@ -1564,16 +1775,19 @@ function App() {
                   <Line data={getLineComparasiData(evalHorizon)} options={chartOptionsIDR} />
                 </div>
               ) : (
-                <div style={{ textAlign: 'center', padding: '40px', color: T.textMuted, fontStyle: 'italic', backgroundColor: T.bgCard, borderRadius: '8px', border: `1px dashed ${T.border}` }}>
+                <div style={{ textAlign: 'center', padding: '40px', color: T.textMuted, fontStyle: 'italic', backgroundColor: T.bgCard, borderRadius: '9px', border: `1px dashed ${T.border}` }}>
                   Waiting for detailed evaluation data extraction.
                 </div>
               )}
             </div>
 
-            <h4 style={{ color: T.textPrimary, fontSize: '14.5px', fontWeight: '700', borderBottom: `1px solid ${T.border}`, paddingBottom: '10px', marginBottom: '18px' }}>
-              3. Tabel Perbandingan Hasil Evaluasi Testing (Semua Model)
-            </h4>
-            <div style={{ borderRadius: '10px', overflowX: 'auto', border: `1px solid ${T.border}`, marginBottom: '32px' }}>
+            <SectionHeading
+              icon={<Table2 size={15} strokeWidth={2} />}
+              color={COLORS.hybrid}
+              title="3. Tabel Perbandingan Hasil Evaluasi Testing (Semua Model)"
+              T={T}
+            />
+            <div style={{ borderRadius: '11px', overflowX: 'auto', border: `1px solid ${T.border}`, marginBottom: '32px' }}>
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
                 <thead>
                   <tr style={{ backgroundColor: T.tableHeaderBg, color: '#f8fafc', textAlign: 'center', borderBottom: `1px solid ${T.border}` }}>
@@ -1605,8 +1819,10 @@ function App() {
                         }))
                       : []
                   ).map((row, idx) => (
-                    <tr key={idx} style={{ backgroundColor: idx % 2 === 0 ? T.tableRowEven : T.tableRowOdd, borderBottom: `1px solid ${T.border}` }}>
-                      <td style={{ padding: '11px 14px', fontWeight: '700', color: row.color, whiteSpace: 'nowrap' }}>{row.model}</td>
+                    <tr key={idx} className="v60-row" style={{ backgroundColor: idx % 2 === 0 ? T.tableRowEven : T.tableRowOdd, borderBottom: `1px solid ${T.border}` }}>
+                      <td style={{ padding: '11px 14px', whiteSpace: 'nowrap' }}>
+                        <ModelBadge name={row.model} T={T} />
+                      </td>
                       <td style={{ padding: '11px 14px', textAlign: 'center', fontWeight: '700', whiteSpace: 'nowrap' }}>
                         <span style={{ padding: '3px 10px', borderRadius: '999px', fontSize: '11.5px', ...getHorizonBadgeStyle(row.horizon) }}>
                           H+{row.horizon}
@@ -1631,21 +1847,24 @@ function App() {
               </table>
             </div>
 
-            <h4 style={{ color: T.textPrimary, fontSize: '14.5px', fontWeight: '700', borderBottom: `1px solid ${T.border}`, paddingBottom: '10px', marginBottom: '18px' }}>
-              4. Error Metrics Recapitulation (Visual Chart)
-            </h4>
+            <SectionHeading
+              icon={<BarChart3 size={15} strokeWidth={2} />}
+              color={T.btc}
+              title="4. Error Metrics Recapitulation (Visual Chart)"
+              T={T}
+            />
             <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
               <div className="v60-grid-2">
-                <div className="v60-card" style={{ height: '360px', backgroundColor: T.bgElevated, padding: '18px 20px 36px 20px', borderRadius: '12px', border: `1px solid ${T.border}` }}>
+                <div className="v60-card" style={{ height: '360px', backgroundColor: T.bgElevated, padding: '18px 20px 36px 20px', borderRadius: '13px', border: `1px solid ${T.border}` }}>
                   <h4 style={{ textAlign: 'center', margin: '0 0 10px 0', color: T.textPrimary, fontSize: '14px', fontWeight: '700' }}>RMSE (Root Mean Squared Error)</h4>
                   <Bar key={`rmse-${theme}`} data={getBarChartData('RMSE')} options={barChartOptionsPrice} plugins={[barLabelPluginPrice]} />
                 </div>
-                <div className="v60-card" style={{ height: '360px', backgroundColor: T.bgElevated, padding: '18px 20px 36px 20px', borderRadius: '12px', border: `1px solid ${T.border}` }}>
+                <div className="v60-card" style={{ height: '360px', backgroundColor: T.bgElevated, padding: '18px 20px 36px 20px', borderRadius: '13px', border: `1px solid ${T.border}` }}>
                   <h4 style={{ textAlign: 'center', margin: '0 0 10px 0', color: T.textPrimary, fontSize: '14px', fontWeight: '700' }}>MAE (Mean Absolute Error)</h4>
                   <Bar key={`mae-${theme}`} data={getBarChartData('MAE')} options={barChartOptionsPrice} plugins={[barLabelPluginPrice]} />
                 </div>
               </div>
-              <div className="v60-card" style={{ height: '330px', backgroundColor: T.bgElevated, padding: '18px 22px 36px 22px', borderRadius: '12px', border: `1px solid ${T.border}` }}>
+              <div className="v60-card" style={{ height: '330px', backgroundColor: T.bgElevated, padding: '18px 22px 36px 22px', borderRadius: '13px', border: `1px solid ${T.border}` }}>
                 <h4 style={{ textAlign: 'center', margin: '0 0 10px 0', color: T.textPrimary, fontSize: '14px', fontWeight: '700' }}>MAPE (Mean Absolute Percentage Error)</h4>
                 <Bar key={`mape-${theme}`} data={getBarChartData('MAPE')} options={barChartOptionsMAPE} plugins={[barLabelPluginMAPE]} />
               </div>
@@ -1659,21 +1878,37 @@ function App() {
   const isTabDisabled = loadingXGB || loadingLSTM || loadingHybrid;
 
   const navItems = [
-    { id: 'lstm', label: 'LSTM Prediction', icon: <BrainCircuit size={18} />, color: COLORS.lstm },
-    { id: 'xgboost', label: 'XGBoost Prediction', icon: <Target size={18} />, color: COLORS.xgb },
-    { id: 'hybrid', label: 'Hybrid Prediction', icon: <Bot size={18} />, color: COLORS.hybrid },
-    { id: 'evaluasi', label: 'Model Comparison', icon: <BarChart3 size={18} />, color: COLORS.actual },
-    { id: 'experiment', label: 'Step-by-Step Tuning', icon: <Sliders size={18} />, color: T.accent }
+    { id: 'lstm', label: 'LSTM Prediction', icon: <BrainCircuit size={17} strokeWidth={2} />, color: COLORS.lstm },
+    { id: 'xgboost', label: 'XGBoost Prediction', icon: <Trees size={17} strokeWidth={2} />, color: COLORS.xgb },
+    { id: 'hybrid', label: 'Hybrid Prediction', icon: <Workflow size={17} strokeWidth={2} />, color: COLORS.hybrid },
+    { id: 'evaluasi', label: 'Model Comparison', icon: <BarChart3 size={17} strokeWidth={2} />, color: COLORS.actual },
+    { id: 'experiment', label: 'Step-by-Step Tuning', icon: <SlidersHorizontal size={17} strokeWidth={2} />, color: T.accent }
   ];
 
   return (
-    <div style={{ fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif', backgroundColor: T.bgPrimary, color: T.textPrimary, minHeight: '100vh', padding: '28px 18px 48px 18px', transition: 'background-color 0.25s ease, color 0.25s ease' }}>
+    <div
+      style={{
+        fontFamily: '"Plus Jakarta Sans", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+        backgroundColor: T.bgPrimary,
+        backgroundImage: T.bgAmbient,
+        backgroundRepeat: 'no-repeat',
+        color: T.textPrimary,
+        minHeight: '100vh',
+        padding: '28px 18px 40px 18px',
+        transition: 'background-color 0.25s ease, color 0.25s ease'
+      }}
+    >
       <style>{`
         @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
         * { box-sizing: border-box; }
         .v60-mono { font-family: "JetBrains Mono", Consolas, "Courier New", monospace; font-variant-numeric: tabular-nums; }
         .v60-card { transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease, border-color 0.2s ease; }
-        .v60-card:hover { transform: translateY(-2px); }
+        .v60-card:hover { transform: translateY(-2px); border-color: ${T.borderStrong} !important; }
+        .v60-row { transition: background-color 0.15s ease; }
+        .v60-row:hover { background-color: ${T.tableRowHover} !important; }
+        .v60-nav-btn:hover { background-color: ${T.bgSubtle} !important; color: ${T.textPrimary} !important; }
+        .v60-dropzone { transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease; }
+        .v60-dropzone:hover { border-color: ${fileTest ? T.emerald : T.accent} !important; }
         .v60-btn, .v60-btn-primary { transition: all 0.2s ease; }
         .v60-btn:hover:not(:disabled), .v60-btn-primary:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.06); }
         .v60-btn:active:not(:disabled), .v60-btn-primary:active:not(:disabled) { transform: translateY(0px); }
@@ -1681,7 +1916,7 @@ function App() {
         .v60-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
         .v60-header-grid { display: grid; grid-template-columns: 1.45fr 1fr; gap: 18px; align-items: stretch; }
         .v60-kpi-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-        .v60-nav-bar { display: flex; gap: 8px; overflow-x: auto; padding: 6px; border-radius: 12px; margin-bottom: 18px; }
+        .v60-nav-bar { display: flex; gap: 8px; overflow-x: auto; padding: 6px; border-radius: 14px; margin-bottom: 18px; }
         @media (max-width: 960px) {
           .v60-header-grid { grid-template-columns: 1fr; }
           .v60-grid-3 { grid-template-columns: 1fr; }
@@ -1692,24 +1927,37 @@ function App() {
       `}</style>
 
       <div style={{ maxWidth: '1220px', margin: '0 auto' }}>
-        {/* Header Section (v60 Architecture) */}
-        <header style={{ backgroundColor: T.bgCard, padding: '24px 28px', borderRadius: '16px', border: `1px solid ${T.border}`, boxShadow: T.shadow, marginBottom: '18px' }}>
+        {/* Header Section */}
+        <header style={{ backgroundColor: T.bgCard, padding: '24px 28px', borderRadius: '18px', border: `1px solid ${T.border}`, boxShadow: T.shadow, marginBottom: '18px' }}>
           {/* Top Bar: Identity & Controls */}
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '14px', paddingBottom: '20px', marginBottom: '20px', borderBottom: `1px solid ${T.border}` }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-              <div style={{ width: '44px', height: '44px', borderRadius: '11px', backgroundColor: T.accentSoft, border: `1px solid ${T.accent}40`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <LineChart size={23} color={T.accent} />
-              </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
+              <BitcoinLogo size={48} />
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-                  <h1 style={{ margin: 0, fontSize: '20px', fontWeight: '800', color: T.textPrimary, letterSpacing: '-0.02em' }}>
+                  <h1 style={{ margin: 0, fontSize: '20.5px', fontWeight: '800', color: T.textPrimary, letterSpacing: '-0.025em' }}>
                     Bitcoin Time-Series Analysis Dashboard
                   </h1>
-                  <span className="v60-mono" style={{ fontSize: '11px', fontWeight: '700', padding: '2px 8px', borderRadius: '6px', backgroundColor: T.emeraldSoft, color: T.emerald, border: `1px solid ${T.emerald}40` }}>
-                    v60 QUANT EDITION
+                  <span
+                    className="v60-mono"
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                      fontSize: '11px',
+                      fontWeight: '700',
+                      padding: '3px 10px',
+                      borderRadius: '999px',
+                      backgroundColor: T.btcSoft,
+                      color: T.btc,
+                      border: `1px solid ${T.btc}40`
+                    }}
+                  >
+                    <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: T.btc }} />
+                    BTC/IDR • QUANT DSS
                   </span>
                 </div>
-                <p style={{ margin: '3px 0 0 0', fontSize: '13px', color: T.textMuted, fontWeight: '500' }}>
+                <p style={{ margin: '4px 0 0 0', fontSize: '13px', color: T.textMuted, fontWeight: '500' }}>
                   Sapar Hidayat. S (<span className="v60-mono">2201020003</span>) • Direct Multi-Horizon Forecasting System (LSTM, XGBoost &amp; Stacking Hybrid)
                 </p>
               </div>
@@ -1722,11 +1970,11 @@ function App() {
                   onClick={handleReset}
                   style={{
                     padding: '9px 14px', backgroundColor: T.dangerSoft, color: T.danger,
-                    border: `1px solid ${T.danger}40`, borderRadius: '9px', cursor: 'pointer',
+                    border: `1px solid ${T.danger}40`, borderRadius: '10px', cursor: 'pointer',
                     fontWeight: '700', fontSize: '12.5px', display: 'inline-flex', alignItems: 'center', gap: '6px'
                   }}
                 >
-                  <RotateCcw size={14} /> Reset Session
+                  <RotateCcw size={14} strokeWidth={2} /> Reset Session
                 </button>
               )}
 
@@ -1736,7 +1984,7 @@ function App() {
                 title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
                 style={{
                   display: 'inline-flex', alignItems: 'center', gap: '8px',
-                  padding: '9px 15px', borderRadius: '9px',
+                  padding: '9px 15px', borderRadius: '10px',
                   backgroundColor: T.bgElevated, color: T.textPrimary,
                   border: `1px solid ${T.borderStrong}`, cursor: 'pointer',
                   fontSize: '12.5px', fontWeight: '700'
@@ -1744,34 +1992,36 @@ function App() {
               >
                 {theme === 'dark' ? (
                   <>
-                    <Sun size={15} color="#fbbf24" /> Light Mode
+                    <Sun size={15} strokeWidth={2} color="#fbbf24" /> Light Mode
                   </>
                 ) : (
                   <>
-                    <Moon size={15} color="#3b82f6" /> Dark Mode
+                    <Moon size={15} strokeWidth={2} color="#2563eb" /> Dark Mode
                   </>
                 )}
               </button>
             </div>
           </div>
 
-          {/* Bottom Bar: 4 Metric Cards & Single Testing CSV Upload */}
+          {/* Bottom Bar: 4 Metric Cards & Single Testing CSV Dropzone */}
           <div className="v60-header-grid" style={{ opacity: isTabDisabled ? 0.6 : 1, transition: 'opacity 0.25s' }}>
             {/* Kiri: 4 Kartu Info Penting Sistem */}
             <div className="v60-kpi-grid">
-              <div style={{ backgroundColor: T.bgElevated, padding: '13px 16px', borderRadius: '10px', border: `1px solid ${T.border}`, borderLeft: `3.5px solid ${T.accent}` }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', color: T.textMuted, fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                  <Database size={13} color={T.accent} /> Dataset Training &amp; Validasi
+              <div className="v60-card" style={{ backgroundColor: T.bgElevated, padding: '14px 16px', borderRadius: '12px', border: `1px solid ${T.border}`, borderLeft: `3.5px solid ${T.accent}` }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '11px', color: T.textMuted, fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                  <IconBadge icon={<Database size={13} strokeWidth={2} />} color={T.accent} size={24} radius={6} />
+                  <span>Dataset Training &amp; Validasi</span>
                 </div>
-                <div className="v60-mono" style={{ fontSize: '15px', fontWeight: '700', color: T.textPrimary, marginTop: '4px' }}>2,192 Baris (2020–2025)</div>
+                <div className="v60-mono" style={{ fontSize: '15px', fontWeight: '700', color: T.textPrimary, marginTop: '7px' }}>2,192 Baris (2020–2025)</div>
                 <div style={{ fontSize: '11.5px', color: T.textMuted, marginTop: '2px' }}>1,827 Sub-Train • 365 Validasi (2025)</div>
               </div>
 
-              <div style={{ backgroundColor: T.bgElevated, padding: '13px 16px', borderRadius: '10px', border: `1px solid ${T.border}`, borderLeft: `3.5px solid ${T.emerald}` }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', color: T.textMuted, fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                  <Cpu size={13} color={T.emerald} /> Total Kombinasi Tuning
+              <div className="v60-card" style={{ backgroundColor: T.bgElevated, padding: '14px 16px', borderRadius: '12px', border: `1px solid ${T.border}`, borderLeft: `3.5px solid ${T.emerald}` }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '11px', color: T.textMuted, fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                  <IconBadge icon={<Cpu size={13} strokeWidth={2} />} color={T.emerald} size={24} radius={6} />
+                  <span>Total Kombinasi Tuning</span>
                 </div>
-                <div className="v60-mono" style={{ fontSize: '15px', fontWeight: '700', color: T.emerald, marginTop: '4px' }}>
+                <div className="v60-mono" style={{ fontSize: '15px', fontWeight: '700', color: T.emerald, marginTop: '7px' }}>
                   {(expState.xgb_experiments?.length || 729) + (expState.lstm_experiments?.length || 216)} Trial (Grid Search)
                 </div>
                 <div style={{ fontSize: '11.5px', color: T.textMuted, marginTop: '2px' }}>
@@ -1779,19 +2029,21 @@ function App() {
                 </div>
               </div>
 
-              <div style={{ backgroundColor: T.bgElevated, padding: '13px 16px', borderRadius: '10px', border: `1px solid ${T.border}`, borderLeft: `3.5px solid ${T.purple}` }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', color: T.textMuted, fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                  <Layers size={13} color={T.purple} /> Konfigurasi Window &amp; Horizon
+              <div className="v60-card" style={{ backgroundColor: T.bgElevated, padding: '14px 16px', borderRadius: '12px', border: `1px solid ${T.border}`, borderLeft: `3.5px solid ${T.purple}` }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '11px', color: T.textMuted, fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                  <IconBadge icon={<Layers size={13} strokeWidth={2} />} color={T.purple} size={24} radius={6} />
+                  <span>Konfigurasi Window &amp; Horizon</span>
                 </div>
-                <div className="v60-mono" style={{ fontSize: '15px', fontWeight: '700', color: T.textPrimary, marginTop: '4px' }}>Window 30 • H+1, H+3, H+7</div>
+                <div className="v60-mono" style={{ fontSize: '15px', fontWeight: '700', color: T.textPrimary, marginTop: '7px' }}>Window 30 • H+1, H+3, H+7</div>
                 <div style={{ fontSize: '11.5px', color: T.textMuted, marginTop: '2px' }}>Direct Multi-Horizon • Seed 42</div>
               </div>
 
-              <div style={{ backgroundColor: T.bgElevated, padding: '13px 16px', borderRadius: '10px', border: `1px solid ${T.border}`, borderLeft: `3.5px solid ${T.amber}` }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', color: T.textMuted, fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                  <Activity size={13} color={T.amber} /> Status Model &amp; Data Uji
+              <div className="v60-card" style={{ backgroundColor: T.bgElevated, padding: '14px 16px', borderRadius: '12px', border: `1px solid ${T.border}`, borderLeft: `3.5px solid ${T.amber}` }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '11px', color: T.textMuted, fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                  <IconBadge icon={<Activity size={13} strokeWidth={2} />} color={T.amber} size={24} radius={6} />
+                  <span>Status Model &amp; Data Uji</span>
                 </div>
-                <div className="v60-mono" style={{ fontSize: '15px', fontWeight: '700', color: T.amber, marginTop: '4px' }}>
+                <div className="v60-mono" style={{ fontSize: '15px', fontWeight: '700', color: T.amber, marginTop: '7px' }}>
                   {(resultXGB || resultLSTM || resultHybrid)
                     ? `${(resultXGB || resultLSTM || resultHybrid).info_data.data_testing_mentah} Baris Data Uji`
                     : 'Model Siap di models/'}
@@ -1804,46 +2056,123 @@ function App() {
               </div>
             </div>
 
-            {/* Kanan: Kotak Upload Data Testing CSV */}
-            <div style={{ backgroundColor: T.bgElevated, padding: '16px 20px', borderRadius: '12px', border: `1.5px dashed ${fileTest ? T.emerald : T.borderStrong}`, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-              <div>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', marginBottom: '6px' }}>
-                  <label htmlFor="input-test" style={{ fontWeight: '700', display: 'flex', alignItems: 'center', gap: '7px', color: T.textPrimary, fontSize: '13.5px', cursor: 'pointer' }}>
-                    <CalendarCheck size={17} color={fileTest ? T.emerald : T.accent} /> Upload Data Testing CSV (Evaluasi Model)
-                  </label>
-                  {fileTest && (
-                    <span className="v60-mono" style={{ fontSize: '11px', padding: '2px 8px', borderRadius: '999px', backgroundColor: T.emeraldSoft, color: T.emerald, fontWeight: '700' }}>
-                      READY
+            {/* Kanan: Kotak Dropzone Upload Data Testing CSV */}
+            <label
+              htmlFor="input-test"
+              className="v60-dropzone"
+              onDragOver={(e) => {
+                e.preventDefault();
+                if (!isTabDisabled) setIsDragging(true);
+              }}
+              onDragLeave={() => setIsDragging(false)}
+              onDrop={handleDropTestFile}
+              style={{
+                backgroundColor: isDragging ? T.accentSoft : T.bgElevated,
+                padding: '18px 20px',
+                borderRadius: '13px',
+                border: `1.5px dashed ${isDragging ? T.accent : fileTest ? T.emerald : T.borderStrong}`,
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'space-between',
+                gap: '12px',
+                cursor: isTabDisabled ? 'not-allowed' : 'pointer'
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '10px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  <IconBadge
+                    icon={fileTest ? <FileCheck2 size={18} strokeWidth={2} /> : <UploadCloud size={18} strokeWidth={2} />}
+                    color={fileTest ? T.emerald : T.accent}
+                    size={36}
+                    radius={10}
+                  />
+                  <div>
+                    <div style={{ fontWeight: '700', color: T.textPrimary, fontSize: '13.5px' }}>
+                      Upload Data Testing CSV
+                    </div>
+                    <div style={{ fontSize: '11.5px', color: T.textMuted, marginTop: '2px' }}>
+                      Evaluasi out-of-sample pada model di <span className="v60-mono" style={{ color: T.textSecondary }}>models/</span>
+                    </div>
+                  </div>
+                </div>
+                {fileTest && (
+                  <span
+                    className="v60-mono"
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '5px',
+                      fontSize: '11px',
+                      padding: '3px 9px',
+                      borderRadius: '999px',
+                      backgroundColor: T.emeraldSoft,
+                      color: T.emerald,
+                      border: `1px solid ${T.emerald}40`,
+                      fontWeight: '700'
+                    }}
+                  >
+                    <CheckCircle2 size={12} strokeWidth={2.2} /> READY
+                  </span>
+                )}
+              </div>
+
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '10px',
+                  padding: '9px 12px',
+                  backgroundColor: T.bgInput,
+                  borderRadius: '9px',
+                  border: `1px solid ${T.border}`
+                }}
+              >
+                <div style={{ minWidth: 0, flex: 1 }}>
+                  {fileTest ? (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                      <span className="v60-mono" style={{ fontSize: '12.5px', fontWeight: '600', color: T.textPrimary, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {fileTest.name}
+                      </span>
+                      <span className="v60-mono" style={{ fontSize: '11px', color: T.textMuted }}>
+                        ({(fileTest.size / 1024).toFixed(1)} KB)
+                      </span>
+                    </div>
+                  ) : (
+                    <span style={{ fontSize: '12.5px', color: T.textMuted }}>
+                      Drag &amp; drop file .csv di sini atau klik untuk memilih...
                     </span>
                   )}
                 </div>
-                <p style={{ margin: '0 0 12px 0', fontSize: '12px', color: T.textMuted, lineHeight: '1.45' }}>
-                  Pilih file CSV Data Testing (misal proporsi 6% atau 10%) untuk menguji akurasi model terlatih di folder <span className="v60-mono" style={{ color: T.textSecondary }}>models/</span> secara instan.
-                </p>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <div style={{ width: '34px', height: '34px', borderRadius: '8px', backgroundColor: T.bgSubtle, border: `1px solid ${T.border}`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                  <Upload size={16} color={T.textSecondary} />
-                </div>
-                <input
-                  id="input-test"
-                  type="file"
-                  accept=".csv"
-                  onChange={handleFileTestChange}
-                  disabled={isTabDisabled}
+                <span
                   style={{
-                    flex: 1, padding: '7px 10px',
-                    backgroundColor: T.bgInput, color: T.textPrimary,
-                    border: `1px solid ${T.borderStrong}`, borderRadius: '8px',
-                    cursor: isTabDisabled ? 'not-allowed' : 'pointer', fontSize: '12.5px'
+                    padding: '5px 12px',
+                    borderRadius: '7px',
+                    backgroundColor: fileTest ? T.emeraldSoft : T.accentSoft,
+                    color: fileTest ? T.emerald : T.accent,
+                    fontSize: '12px',
+                    fontWeight: '700',
+                    whiteSpace: 'nowrap',
+                    flexShrink: 0
                   }}
-                />
+                >
+                  {fileTest ? 'Ganti File' : 'Pilih File CSV'}
+                </span>
               </div>
-            </div>
+
+              <input
+                id="input-test"
+                type="file"
+                accept=".csv"
+                onChange={handleFileTestChange}
+                disabled={isTabDisabled}
+                style={{ display: 'none' }}
+              />
+            </label>
           </div>
         </header>
 
-        {/* Navigasi Tab (v60 Segmented Pill Bar) */}
+        {/* Navigasi Tab (Segmented Pill Bar) */}
         <nav
           className="v60-nav-bar"
           style={{
@@ -1859,15 +2188,16 @@ function App() {
             return (
               <button
                 key={item.id}
+                className={isActive ? '' : 'v60-nav-btn'}
                 onClick={() => setActiveTab(item.id)}
                 style={{
                   flex: '1 1 auto',
                   minWidth: '170px',
                   padding: '12px 16px',
-                  backgroundColor: isActive ? T.bgElevated : 'transparent',
+                  backgroundColor: isActive ? `${item.color}${theme === 'dark' ? '1f' : '14'}` : 'transparent',
                   color: isActive ? item.color : T.textMuted,
                   border: isActive ? `1px solid ${item.color}55` : '1px solid transparent',
-                  borderRadius: '9px',
+                  borderRadius: '10px',
                   cursor: 'pointer',
                   fontWeight: '700',
                   fontSize: '13.5px',
@@ -1877,7 +2207,7 @@ function App() {
                   alignItems: 'center',
                   gap: '8px',
                   whiteSpace: 'nowrap',
-                  boxShadow: isActive ? `0 2px 10px -2px ${item.color}25` : 'none'
+                  boxShadow: isActive ? `0 3px 12px -3px ${item.color}30` : 'none'
                 }}
               >
                 {item.icon}
@@ -1895,6 +2225,24 @@ function App() {
           {activeTab === 'evaluasi' && renderEvaluasiTab()}
           {activeTab === 'experiment' && renderExperimentTab()}
         </main>
+
+        {/* Footer */}
+        <footer
+          style={{
+            marginTop: '24px',
+            paddingTop: '14px',
+            display: 'flex',
+            justifyContent: 'center',
+            alignItems: 'center',
+            gap: '9px',
+            color: T.textMuted,
+            fontSize: '12px',
+            fontWeight: '500'
+          }}
+        >
+          <BitcoinLogo size={18} />
+          <span>Bitcoin Time-Series Analysis Dashboard • Direct Multi-Horizon DSS (LSTM, XGBoost &amp; Stacking Hybrid)</span>
+        </footer>
       </div>
     </div>
   );

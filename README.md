@@ -9,7 +9,7 @@
 | **Institusi** | Program Studi Teknik Informatika, Fakultas Teknik dan Teknologi Kemaritiman, Universitas Maritim Raja Ali Haji (UMRAH) |
 | **Tahun** | 2026 |
 | **Proporsi & Metodologi** | Pembagian Data Kronologis **90:10%** (`2.192` Data Latih : `244` Data Uji) • **Exhaustive Grid Search Hyperparameter Tuning** (`945` Kombinasi) |
-| **Rujukan Laporan** | `docs/Laporan/LAPORAN_AKHIR_PUBLIKASI_REVISI2.docx` |
+| **Rujukan Laporan** | `docs/Laporan/LAPORAN_AKHIR_PUBLIKASI.docx` & `docs/JURNAL/Draft JTI_Bitcoin.docx` |
 
 > **Pernyataan Keterkaitan Laporan & Artefak Implementasi:**  
 > Dokumen *Working Paper* ini merupakan dokumentasi teknis resmi yang menjelaskan seluruh tahapan implementasi perangkat lunak, proses pencarian parameter terbaik (*Exhaustive Grid Search Hyperparameter Tuning*), pelatihan model final, dan hasil pengujian *out-of-sample* pada proporsi data **90:10%** yang menjadi rujukan langsung dalam penyusunan Laporan Tugas Akhir (Skema Publikasi). Seluruh metrik evaluasi (**RMSE, MAE, MAPE**), konfigurasi *best parameters*, serta hasil proyeksi harga yang tertulis di dalam laporan dihasilkan secara deterministik dan dapat direproduksi dari repositori ini.
@@ -80,61 +80,61 @@ Implementasi berada pada `backend/experiment_tune.py` dengan determinisme penuh 
 
 | Horizon | Model | Trial Pemenang | Konfigurasi *Best Parameters* Terpilih | Validation RMSE (2025) |
 | :---: | :--- | :---: | :--- | :---: |
-| **H+1** | **LSTM** | `#37 / 72` | `units=64`, `dropout=0.1`, `lr=0.01`, `batch_size=16`, `best_epoch=9` | Rp 46.827.796,99 |
-| **H+1** | **XGBoost** | `#142 / 243` | `n_estimators=200`, `lr=0.10`, `max_depth=3`, `subsample=1.0`, `colsample=0.7` | Rp 173.545.031,15 |
-| **H+3** | **LSTM** | `#55 / 72` | `units=128`, `dropout=0.1`, `lr=0.01`, `batch_size=16`, `best_epoch=16` | Rp 59.544.988,62 |
-| **H+3** | **XGBoost** | `#34 / 243` | `n_estimators=100`, `lr=0.05`, `max_depth=3`, `subsample=1.0`, `colsample=0.7` | Rp 207.151.712,80 |
-| **H+7** | **LSTM** | `#57 / 72` | `units=128`, `dropout=0.1`, `lr=0.001`, `batch_size=16`, `best_epoch=23` | Rp 84.474.419,79 |
-| **H+7** | **XGBoost** | `#57 / 243` | `n_estimators=100`, `lr=0.10`, `max_depth=3`, `subsample=0.7`, `colsample=1.0` | Rp 217.568.949,21 |
+| **H+1** | **LSTM** | `#37 / 72` | `units=64`, `dropout=0.1`, `lr=0.01`, `batch_size=16`, `best_epoch=9` | Rp 46.827.801,78 |
+| **H+1** | **XGBoost** | `#112 / 243` | `n_estimators=200`, `lr=0.05`, `max_depth=3`, `subsample=0.8`, `colsample=0.7` | Rp 172.337.739,27 |
+| **H+3** | **LSTM** | `#55 / 72` | `units=128`, `dropout=0.1`, `lr=0.01`, `batch_size=16`, `best_epoch=16` | Rp 59.544.992,25 |
+| **H+3** | **XGBoost** | `#29 / 243` | `n_estimators=100`, `lr=0.05`, `max_depth=3`, `subsample=0.7`, `colsample=0.8` | Rp 207.284.099,14 |
+| **H+7** | **LSTM** | `#65 / 72` | `units=128`, `dropout=0.2`, `lr=0.0005`, `batch_size=16`, `best_epoch=16` | Rp 86.785.223,36 |
+| **H+7** | **XGBoost** | `#30 / 243` | `n_estimators=100`, `lr=0.05`, `max_depth=3`, `subsample=0.7`, `colsample=1.0` | Rp 220.703.083,69 |
 
 ### Tahap 4: *Final Refit* & Penyimpanan Artefak Model (`backend/models/`)
 Menggunakan *Best Parameters* di atas, ketiga arsitektur dilatih ulang pada **100% Data Training (2020–2025: 2.192 baris)** dan disimpan ke direktori `backend/models/`:
 * **LSTM**: `lstm_model_h1.keras`, `lstm_model_h3.keras`, `lstm_model_h7.keras`
 * **XGBoost**: `xgb_model_h1.json`, `xgb_model_h3.json`, `xgb_model_h7.json`
-* **Hybrid (3-Fold Out-of-Fold Stacking)**: `hybrid_model_h1.json`, `hybrid_model_h3.json`, `hybrid_model_h7.json` (dilatih menggunakan `31 fitur`: 30 *lag* historis + 1 fitur prediksi OOF LSTM)
+* **Hybrid (3-Fold `TimeSeriesSplit` Out-of-Fold Residual-Correction Stacking)**: `hybrid_model_h1.json`, `hybrid_model_h3.json`, `hybrid_model_h7.json` (dilatih pada `60 fitur` *lag* historis untuk memprediksi residual $y - \hat{y}_{\text{OOF-LSTM}}$)
 * **Metadata & Log**: `scaler.pkl`, `best_params.json`, `experiment_state.json` (seluruh 945 riwayat trial).
 
 ---
 
 ## 3. Hasil Pengujian *Out-of-Sample* (Proporsi Data 90:10% — 244 Data Uji)
 
-Seluruh evaluasi dijalankan menggunakan file `backend/data/10% Data Testing.csv` (`1 Januari – 1 September 2026`, `244` sekuens uji kontinu), dengan bukti ekspor tersimpan pada `docs/Comparison/AfterParam/Hasil_Testing_Komparasi_10% Data Testing.xlsx`.
+Seluruh evaluasi dijalankan menggunakan file `backend/data/10% Data Testing.csv` (`1 Januari – 1 September 2026`, `244` sekuens uji kontinu), dengan bukti ekspor tersimpan pada `docs/Result/Hasil_Testing_Komparasi_10% Data Testing.xlsx`.
 
 ### A. Tabel Komparasi Metrik Evaluasi (RMSE, MAE, MAPE)
 
-| Horizon | Metrik | LSTM *(Best)* | XGBoost | Hybrid (LSTM + XGBoost) |
+| Horizon | Metrik | LSTM | XGBoost | Hybrid (LSTM + XGBoost) |
 | :---: | :--- | :---: | :---: | :---: |
-| **1 Hari (`H+1`)** | **RMSE (Rp)** | **44.730.365,05** | 62.748.967,06 | 50.250.571,55 |
-| | **MAE (Rp)** | **32.263.099,48** | 42.928.294,20 | 37.877.818,00 |
-| | **MAPE (%)** | **2,56%** | 3,56% | 3,10% |
-| **3 Hari (`H+3`)** | **RMSE (Rp)** | **71.206.837,08** | 89.906.575,63 | 109.236.675,04 |
-| | **MAE (Rp)** | **53.965.213,69** | 69.732.579,81 | 97.575.802,12 |
-| | **MAPE (%)** | **4,37%** | 5,79% | 8,02% |
-| **7 Hari (`H+7`)** | **RMSE (Rp)** | **87.137.262,93** | 112.748.751,59 | 150.883.593,56 |
-| | **MAE (Rp)** | **61.880.806,06** | 83.721.957,74 | 116.882.022,98 |
-| | **MAPE (%)** | **4,92%** | 6,79% | 9,29% |
+| **1 Hari (`H+1`)** | **RMSE (Rp)** | **40.954.414,92** | 64.420.911,13 | 57.470.702,09 |
+| | **MAE (Rp)** | **29.216.526,83** | 43.987.522,62 | 47.206.769,24 |
+| | **MAPE (%)** | **2,34%** | 3,65% | 3,91% |
+| **3 Hari (`H+3`)** | **RMSE (Rp)** | **69.271.978,61** | 88.970.606,88 | 100.221.880,15 |
+| | **MAE (Rp)** | **51.624.946,92** | 68.545.212,94 | 87.441.189,99 |
+| | **MAPE (%)** | **4,16%** | 5,69% | 7,16% |
+| **7 Hari (`H+7`)** | **RMSE (Rp)** | 98.270.021,68 | 108.589.480,40 | **97.374.188,50** |
+| | **MAE (Rp)** | 74.157.523,79 | 79.630.753,08 | **70.788.203,01** |
+| | **MAPE (%)** | 5,84% | 6,46% | **5,72%** |
 
 ### B. Proyeksi Harga Masa Depan (*Blind Forecasting* dari 1 September 2026)
 
 | Tanggal Proyeksi | Horizon | LSTM (IDR) | XGBoost (IDR) | Hybrid (IDR) |
 | :--- | :---: | :---: | :---: | :---: |
-| **2 September 2026** | **H+1** | Rp 1.362.325.987 | Rp 1.391.356.185 | Rp 1.398.677.003 |
-| **4 September 2026** | **H+3** | Rp 1.415.569.130 | Rp 1.399.034.787 | Rp 1.453.655.251 |
-| **8 September 2026** | **H+7** | Rp 1.371.439.609 | Rp 1.393.031.109 | Rp 1.531.068.418 |
+| **2 September 2026** | **H+1** | Rp 1.373.249.190 | Rp 1.385.059.741 | Rp 1.424.309.353 |
+| **4 September 2026** | **H+3** | Rp 1.422.295.021 | Rp 1.391.262.962 | Rp 1.480.456.096 |
+| **8 September 2026** | **H+7** | Rp 1.349.089.464 | Rp 1.407.097.355 | Rp 1.422.762.432 |
 
 ### C. Temuan Utama Penelitian
-1. **Keunggulan Mutlak Model LSTM Pasca-Tuning**: Model **LSTM** hasil *Exhaustive Grid Search* meraih akurasi terbaik secara konsisten pada seluruh horizon pengujian (`H+1`: **2,56%**, `H+3`: **4,37%**, `H+7`: **4,92%**, dengan rata-rata MAPE **3,95%**) dan mampu mempertahankan kesalahan di bawah ambang 5% hingga 7 hari ke depan.
-2. **Kompetitivitas Hybrid pada Horizon Jangka Pendek (`H+1`)**: Model **Hybrid LSTM–XGBoost** mencatatkan MAPE **3,10%** (RMSE Rp 50,25 Juta) pada horizon 1 hari, melampaui performa **XGBoost tunggal** (MAPE **3,56%**, RMSE Rp 62,75 Juta).
-3. **Analisis *Over-Adjustment* pada Horizon Menengah (`H+3` & `H+7`)**: Karena model LSTM 128 neuron hasil *grid search* telah menangkap pola temporal secara optimal, penambahan lapisan *meta-learner* XGBoost pada horizon 3 dan 7 hari justru memicu *over-adjustment* terhadap derau acak data uji (MAPE **8,02%** dan **9,29%**).
+1. **Dominasi Model LSTM pada Horizon Jangka Pendek–Menengah (`H+1` & `H+3`)**: Model **LSTM** hasil *Exhaustive Grid Search* meraih akurasi terbaik pada `H+1` (**2,34%**, RMSE Rp 40,95 Juta) dan `H+3` (**4,16%**, RMSE Rp 69,27 Juta), serta mencatatkan rata-rata MAPE keseluruhan terendah sebesar **4,11%** (dibandingkan XGBoost **5,27%** dan Hybrid **5,60%**).
+2. **Keunggulan Mutlak Hybrid LSTM–XGBoost pada Horizon Panjang (`H+7`)**: Pada proyeksi 7 hari ke depan, model **Hybrid** berhasil menyapu bersih posisi terbaik pada seluruh metrik (**MAPE 5,72%**, **RMSE Rp 97,37 Juta**, **MAE Rp 70,79 Juta**), mengungguli LSTM tunggal (**5,84%** / Rp 98,27 Juta) maupun XGBoost tunggal (**6,46%** / Rp 108,59 Juta). Hal ini membuktikan bahwa koreksi residu XGBoost paling efektif meredam akumulasi ketidakpastian pada horizon yang lebih panjang.
+3. **Keseimbangan Kinerja Lintas Horizon & Analisis *Over-Adjustment* (`H+3`)**: Pada `H+1`, Hybrid menekan RMSE lebih rendah daripada XGBoost tunggal (Rp 57,47 Juta vs Rp 64,42 Juta), sementara pada `H+3` penambahan koreksi residu sempat memicu *over-adjustment* sementara (MAPE **7,16%**) sebelum kembali unggul pada `H+7`.
 
 ---
 
 ## 4. Implementasi Sistem Web (*Decision Support System*)
 
-Aplikasi dibangun menggunakan arsitektur terpisah (*decoupled architecture*) dengan **Flask REST API** (`backend/api.py`) dan **React + Vite Dashboard Style v60** (`frontend/src/App.jsx`):
-* **Unggahan Tunggal Data Testing CSV**: Langsung mengevaluasi model terlatih di `backend/models/` tanpa perlu melatih ulang.
-* **5 Menu Navigasi Utama**: `LSTM Prediction`, `XGBoost Prediction`, `Hybrid Prediction`, `Model Comparison`, dan `Step-by-Step Tuning` (menampilkan seluruh 945 kombinasi trial secara transparan beserta penanda *Best Parameter*).
-* **Desain Enterprise v60 & Dark/Light Mode**: Mendukung pergantian tema secara instan, grafik interaktif **Chart.js**, serta ekspor hasil pengujian dan log tuning ke format **Excel (`.xlsx`)**.
+Aplikasi dibangun menggunakan arsitektur terpisah (*decoupled architecture*) dengan **Flask REST API** (`backend/api.py`) dan **React + Vite Dashboard** (`frontend/src/App.jsx`):
+* **Unggahan Interaktif Data Testing CSV**: Mendukung *drag & drop* maupun klik untuk langsung mengevaluasi model terlatih di `backend/models/` tanpa perlu melatih ulang.
+* **5 Menu Navigasi Utama**: `LSTM Prediction`, `XGBoost Prediction`, `Hybrid Prediction`, `Model Comparison`, dan `Step-by-Step Tuning` (menampilkan seluruh 945 kombinasi trial secara transparan, penanda *Best Parameter*, serta fitur **Auto-Resume Checkpoint**).
+* **Desain Modern & Konsisten**: Dilengkapi logo Bitcoin pada header & favicon, ikon `lucide-react` yang seragam di seluruh modul, pergantian tema **Dark/Light Mode**, grafik interaktif **Chart.js**, serta ekspor hasil pengujian dan log tuning ke format **Excel (`.xlsx`)**.
 
 ---
 
@@ -143,25 +143,39 @@ Aplikasi dibangun menggunakan arsitektur terpisah (*decoupled architecture*) den
 ```text
 btc_predictor_eksperimen/
 ├── backend/
-│   ├── data/                          # Dataset CSV (Data Training 2020-2025.csv & 10% Data Testing.csv)
-│   ├── models/                        # Artefak model terlatih (.keras, .json), scaler.pkl, best_params.json, experiment_state.json
+│   ├── data/                          # Dataset CSV (Data Training 2020 - 2025.csv, 10% Data Testing.csv, 06% Data Testing.csv)
+│   ├── models/                        # Artefak model terlatih (.keras, .json), scaler.pkl, best_params.json, experiment_state.json, log Excel
+│   ├── models_experiment/             # Checkpoint & artefak eksperimen per horizon (h1/, h3/, h7/)
+│   ├── uploads/                       # Direktori sementara unggahan CSV saat runtime (ter-mount di Docker)
 │   ├── utils/
+│   │   ├── __init__.py
 │   │   ├── preprocessing.py           # Pembersihan mata uang & pengurutan kronologis
 │   │   └── windowing.py               # Sliding Window Direct Multi-Step Forecasting
-│   ├── api.py                         # Flask REST API (/api/predict, /api/experiment/start, /status)
-│   ├── experiment_tune.py             # Pipeline Exhaustive Grid Search (945 trial) & Final Refit
-│   ├── train.py                       # Evaluasi out-of-sample & inferensi model tersimpan
-│   ├── Dockerfile                     # Konfigurasi container backend (Python 3.10-slim)
-│   └── requirements.txt               # Dependensi Python (TF 2.16.1, XGBoost 2.0.3, Scikit-Learn 1.4.1)
+│   ├── api.py                         # Flask REST API (/api/predict, /api/experiment/start, /api/experiment/status)
+│   ├── experiment_tune.py             # Pipeline Exhaustive Grid Search (945 trial), Auto-Resume Checkpoint & Final Refit
+│   ├── Dockerfile                     # Konfigurasi container backend (Python 3.13-slim)
+│   ├── .dockerignore
+│   └── requirements.txt               # Dependensi Python (TF 2.20.0, Keras 3.13.0, XGBoost 3.4.0, Scikit-Learn 1.6.1, NumPy 2.2.4, Pandas 2.2.3)
 ├── frontend/
 │   ├── src/
-│   │   └── App.jsx                    # Dashboard React v60 (Dark/Light Mode, Chart.js, SheetJS)
-│   └── package.json                   # Dependensi Frontend (React 19, Vite 7, Chart.js, Lucide)
+│   │   ├── App.jsx                    # Dashboard React (Bitcoin Brand Header, Dark/Light Mode, Chart.js, SheetJS)
+│   │   ├── index.css                  # Styling dasar, tipografi, dan scrollbar
+│   │   └── main.jsx                   # Entry point React
+│   ├── index.html                     # HTML utama + Bitcoin SVG favicon & Google Fonts
+│   ├── package.json                   # Dependensi Frontend (React 19, Vite 7, Chart.js, Lucide)
+│   ├── vite.config.js                 # Konfigurasi bundler Vite
+│   └── eslint.config.js               # Konfigurasi linter ESLint
 ├── docs/
-│   ├── Comparison/                    # File Excel hasil evaluasi pengujian
+│   ├── JURNAL/
+│   │   ├── Draft JTI_Bitcoin.docx     # Naskah Jurnal Teknik Informatika (UIN Jakarta, siap submit)
+│   │   └── Template JTI New 2022_v1.docx
 │   ├── Laporan/
-│   │   └── LAPORAN_AKHIR_PUBLIKASI_REVISI2.docx  # Laporan Tugas Akhir (Proporsi 90:10% & Best Parameters, IEEE)
-│   └── References/                    # Referensi ilmiah PDF & Markdown (IEEE [1]-[33])
+│   │   └── LAPORAN_AKHIR_PUBLIKASI.docx  # Laporan Tugas Akhir (Proporsi 90:10% & Best Parameters, IEEE)
+│   ├── References/                    # Referensi ilmiah PDF & Markdown (IEEE [1]–[32])
+│   └── Result/
+│       └── Hasil_Testing_Komparasi_10% Data Testing.xlsx  # Hasil evaluasi pengujian final (Proporsi 90:10%)
+├── docker-compose.yml                 # Orkestrasi container backend dengan volume persisten
+├── .gitignore
 └── README.md                          # Working Paper & Dokumentasi Teknis Penelitian
 ```
 
@@ -177,10 +191,8 @@ btc_predictor_eksperimen/
 cd backend
 python api.py
 
-# Opsi 2: Menjalankan via Docker
-cd backend
-docker build -t btc-ai .
-docker run -p 5000:5000 -v "${PWD}:/app" btc-ai
+# Opsi 2: Menjalankan via Docker Compose (Direkomendasikan)
+docker compose up --build
 ```
 Backend REST API akan aktif di `http://localhost:5000`.
 
@@ -201,8 +213,8 @@ Seluruh dokumen referensi lengkap tersedia pada direktori `docs/References/`. Ru
 * `[10]` S. Hochreiter and J. Schmidhuber, “Long Short-Term Memory,” *Neural Comput.*, vol. 9, no. 8, pp. 1735–1780, Nov. 1997, doi: 10.1162/neco.1997.9.8.1735.
 * `[12]` I. M. Anwas, F. Fahrianto, I. M. Shofi, and A. Y. Pratama, “Performance Comparison of LSTM, XGBoost, and Residual-Correction Hybrid LSTM–XGBoost Models for Bitcoin Price Forecasting,” *MATRIK: Jurnal Manajemen, Teknik Informatika dan Rekayasa Komputer*, vol. 25, no. 2, pp. 251–262, Mar. 2026, doi: 10.30812/matrik.v25i2.5983.
 * `[13]` T. M. Łapiński and K. Ziółkowski, “Ensembled Direct Multi-Step forecasting methodology with comparison on macroeconomic and financial data,” Oct. 2025, [Online]. Available: http://arxiv.org/abs/2509.13945
-* `[23]` A. Géron, *Hands-On Machine Learning with Scikit-Learn, Keras, and TensorFlow: Concepts, Tools, and Techniques to Build Intelligent Systems*. O’Reilly Media, Inc., 2019.
-* `[25]` V. Cerqueira, L. Torgo, and I. Mozetič, “Evaluating time series forecasting models: an empirical study on performance estimation methods,” *Mach. Learn.*, vol. 109, no. 11, pp. 1997–2028, Nov. 2020, doi: 10.1007/s10994-020-05910-7.
+* `[22]` A. Géron, *Hands-On Machine Learning with Scikit-Learn, Keras, and TensorFlow: Concepts, Tools, and Techniques to Build Intelligent Systems*. O’Reilly Media, Inc., 2019.
+* `[24]` V. Cerqueira, L. Torgo, and I. Mozetič, “Evaluating time series forecasting models: an empirical study on performance estimation methods,” *Mach. Learn.*, vol. 109, no. 11, pp. 1997–2028, Nov. 2020, doi: 10.1007/s10994-020-05910-7.
+* `[29]` S. O. Arık, N. C. Yoder, and T. Pfister, “Self-Adaptive Forecasting for Improved Deep Learning on Non-Stationary Time-Series,” Sep. 2022, [Online]. Available: http://arxiv.org/abs/2202.02403
+* `[30]` E. Boadi, “Bitcoin Price Forecasting Based on Hybrid Variational Mode Decomposition and Long Short Term Memory Network,” Sep. 2025, [Online]. Available: http://arxiv.org/abs/2510.15900
 * `[31]` Z. Zhang, C. Jiang, and M. Lu, “Fusion of Sentiment and Market Signals for Bitcoin Forecasting: A SentiStack Network Based on a Stacking LSTM Architecture,” *Big Data and Cognitive Computing*, vol. 9, no. 6, Jun. 2025, doi: 10.3390/bdcc9060161.
-* `[32]` S. O. Arık, N. C. Yoder, and T. Pfister, “Self-Adaptive Forecasting for Improved Deep Learning on Non-Stationary Time-Series,” Feb. 2022, [Online]. Available: http://arxiv.org/abs/2202.02403
-* `[33]` E. Boadi, “Bitcoin Price Forecasting Based on Hybrid Variational Mode Decomposition and Long Short Term Memory Network,” Oct. 2025, [Online]. Available: http://arxiv.org/abs/2510.15900

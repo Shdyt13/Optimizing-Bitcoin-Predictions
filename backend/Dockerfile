@@ -1,9 +1,17 @@
-# Menggunakan sistem operasi Linux mini dengan Python 3.10
-FROM python:3.10-slim
+# Menggunakan sistem operasi Linux mini dengan Python 3.13 (selaras dengan lingkungan lokal terbaru)
+FROM python:3.13-slim
 
 # Menghindari pesan error atau interupsi saat instalasi
 ENV PYTHONUNBUFFERED=1
-ENV TF_CPP_MIN_LOG_LEVEL=2 
+ENV TF_CPP_MIN_LOG_LEVEL=2
+ENV KERAS_HOME=/tmp/.keras
+ENV TZ=Asia/Jakarta
+
+# Menginstal dependensi sistem minimal (libgomp1 untuk XGBoost & tzdata untuk zona waktu WIB)
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libgomp1 \
+    tzdata \
+    && rm -rf /var/lib/apt/lists/*
 
 # Membuat direktori kerja di dalam kontainer Docker
 WORKDIR /app
@@ -11,8 +19,9 @@ WORKDIR /app
 # Menyalin daftar library (requirements) terlebih dahulu
 COPY requirements.txt /app/
 
-# Menginstal semua library (memakan waktu beberapa menit saat proses build)
-RUN pip install --no-cache-dir -r requirements.txt
+# Upgrade pip & menginstal semua library versi terbaru
+RUN pip install --no-cache-dir --upgrade pip && \
+    pip install --no-cache-dir -r requirements.txt
 
 # Menyalin seluruh file backend v2 (api.py, train.py, utils, data, dll) ke dalam Docker
 COPY . /app/

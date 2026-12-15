@@ -88,6 +88,15 @@ def inverse_close(scaler, values):
     dummy[:, 1] = values
     return scaler.inverse_transform(dummy)[:, 1]
 
+class CompatDense(Dense):
+    """Kompatibilitas lintas versi Keras 3 (mengabaikan quantization_config dari Keras versi lebih baru)."""
+    def __init__(self, *args, **kwargs):
+        kwargs.pop("quantization_config", None)
+        super().__init__(*args, **kwargs)
+
+def load_keras_model_compat(model_path):
+    return load_model(model_path, custom_objects={"Dense": CompatDense})
+
 def calculate_metrics(y_actual, y_pred):
     rmse = float(np.sqrt(mean_squared_error(y_actual, y_pred)))
     mae = float(mean_absolute_error(y_actual, y_pred))
@@ -137,18 +146,34 @@ def start_experiment_api():
         })
 
     train_path = experiment_tune.DATA_TRAIN_PATH
+    force_restart = str(request.form.get("force_restart", "")).lower() == "true"
+    resume = not force_restart
+
+    is_resuming = bool(
+        resume
+        and experiment_tune.EXPERIMENT_STATE.get("status") != "completed"
+        and (len(experiment_tune.log_xgb) > 0 or len(experiment_tune.log_lstm) > 0)
+    )
 
     thread = threading.Thread(
         target=experiment_tune.run_full_experiment,
-        kwargs={"train_path": train_path},
+        kwargs={"train_path": train_path, "resume": resume},
         daemon=True
     )
     thread.start()
 
+    state_snapshot = dict(experiment_tune.EXPERIMENT_STATE)
+    state_snapshot["is_running"] = True
+    state_snapshot["status"] = "running"
+
     return jsonify({
-        "status": "started",
-        "message": "Eksperimen pencarian Best Parameter & Training dimulai!",
-        "state": experiment_tune.EXPERIMENT_STATE
+        "status": "resumed" if is_resuming else "started",
+        "message": (
+            "Melanjutkan eksperimen dari checkpoint terakhir!"
+            if is_resuming
+            else "Eksperimen pencarian Best Parameter & Training dimulai!"
+        ),
+        "state": state_snapshot
     })
 
 @app.route("/api/experiment/status", methods=["GET"])
@@ -276,7 +301,7 @@ def predict_api():
                 model_path = os.path.join(MODELS_DIR, f'lstm_model_h{horizon}.keras')
                 
                 if os.path.exists(model_path):
-                    model = load_model(model_path)
+                    model = load_keras_model_compat(model_path)
                 else:
                     tf.keras.backend.clear_session()
                     tf.random.set_seed(RANDOM_SEED)
@@ -307,7 +332,7 @@ def predict_api():
                 path_hybrid_xgb = os.path.join(MODELS_DIR, f'hybrid_model_h{horizon}.json')
 
                 if os.path.exists(path_lstm):
-                    model_lstm = load_model(path_lstm)
+                    model_lstm = load_keras_model_compat(path_lstm)
                 else:
                     tf.keras.backend.clear_session()
                     tf.random.set_seed(RANDOM_SEED)
@@ -384,4 +409,4 @@ def predict_api():
         return jsonify({"status": "error", "message": str(e)}), 500
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=5000, debug=True)
+    app.run(host="0.0.0.0", port=5000, debug=False, use_reloader=False, threaded=True)

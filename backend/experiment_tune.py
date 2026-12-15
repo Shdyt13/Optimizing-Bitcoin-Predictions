@@ -1,6 +1,9 @@
 import os
+import gc
+import sys
 import random
 import itertools
+from datetime import datetime, timezone, timedelta
 import numpy as np
 import pandas as pd
 import xgboost as xgb
@@ -98,9 +101,11 @@ def get_all_ordered_combinations(param_grid):
 # ==========================================
 # FUNGSI UTILITAS
 # ==========================================
+WIB_TZ = timezone(timedelta(hours=7))
+
 def emit_log(msg):
     print(msg)
-    timestamp = time.strftime("%H:%M:%S")
+    timestamp = datetime.now(WIB_TZ).strftime("%H:%M:%S")
     EXPERIMENT_STATE["logs"].append(f"[{timestamp}] {msg}")
 
 def calculate_metrics(y_true, y_pred):
@@ -115,8 +120,8 @@ def sync_state():
     EXPERIMENT_STATE["lstm_experiments"] = list(log_lstm)
     EXPERIMENT_STATE["best_parameters"] = list(log_best_params)
 
-def save_incremental():
-    """ Menyimpan hasil Tuning & Training ke Excel & JSON di folder models/ secara inkremental """
+def save_incremental(write_excel=True):
+    """ Menyimpan hasil Tuning & Training ke JSON (setiap step) dan Excel secara inkremental """
     sync_state()
     
     try:
@@ -124,6 +129,9 @@ def save_incremental():
             json.dump(EXPERIMENT_STATE, f, indent=2)
     except Exception as e:
         print(f"Warning save experiment_state.json: {e}")
+
+    if not write_excel:
+        return
 
     for target_excel in [EXCEL_PATH, ROOT_EXCEL_PATH]:
         try:
@@ -147,6 +155,8 @@ def load_persisted_experiment_state():
             with open(EXPERIMENT_STATE_JSON_PATH, 'r') as f:
                 saved = json.load(f)
             saved["is_running"] = False
+            if saved.get("status") == "running":
+                saved["status"] = "paused"
             # Hanya muat state tuning & training (hapus field testing/comparison lama jika ada)
             saved.pop("final_testing", None)
             saved.pop("comparison", None)
@@ -167,7 +177,7 @@ load_persisted_experiment_state()
 # ==========================================
 # TAHAP A: TUNING SEMUA KOMBINASI PARAMETER STEP-BY-STEP (EXHAUSTIVE)
 # ==========================================
-def run_tuning(train_path=DATA_TRAIN_PATH):
+def run_tuning(train_path=DATA_TRAIN_PATH, resume=False):
     EXPERIMENT_STATE["phase"] = "Tahap A: Full Combination Parameter Tuning (2020-2024 Train, 2025 Val)"
     emit_log("📊 [TAHAP A] Mempersiapkan Data Tuning (2020-2024 Train, 2025 Validation)...")
     df_train_full, df_bersih_train, col_date_train, _ = clean_bitcoin_data(train_path)
@@ -186,22 +196,26 @@ def run_tuning(train_path=DATA_TRAIN_PATH):
     all_xgb_combos = get_all_ordered_combinations(XGB_PARAM_GRID)
     all_lstm_combos = get_all_ordered_combinations(LSTM_PARAM_GRID)
 
-    log_dataset_info.append({
-        "Dataset": "Bitcoin 2020-2025 (Full Exhaustive Combination Tuning)",
-        "Random_Seed": RANDOM_SEED,
-        "Window_Size": WINDOW_SIZE,
-        "Training_Start": str(train_dates[0]),
-        "Training_End": str(train_dates[-1]),
-        "Validation_Start": str(val_dates[0]),
-        "Validation_End": str(val_dates[-1]),
-        "Training_Samples": len(train_raw),
-        "Validation_Samples": len(val_raw),
-        "Validation_Method": f"Chronological Split (2020-2024 Train, 2025 Val) - All Combinations (XGB: {len(all_xgb_combos)}/horizon, LSTM: {len(all_lstm_combos)}/horizon)",
-        "Primary_Metric": "Validation RMSE",
-        "LSTM_Patience": PATIENCE,
-        "LSTM_Max_Epochs": MAX_EPOCHS
-    })
-    save_incremental()
+    done_xgb = {(int(r["Horizon"]), int(r["Trial"])) for r in log_xgb if r.get("Status") == "Success"} if resume else set()
+    done_lstm = {(int(r["Horizon"]), int(r["Trial"])) for r in log_lstm if r.get("Status") == "Success"} if resume else set()
+
+    if not log_dataset_info:
+        log_dataset_info.append({
+            "Dataset": "Bitcoin 2020-2025 (Full Exhaustive Combination Tuning)",
+            "Random_Seed": RANDOM_SEED,
+            "Window_Size": WINDOW_SIZE,
+            "Training_Start": str(train_dates[0]),
+            "Training_End": str(train_dates[-1]),
+            "Validation_Start": str(val_dates[0]),
+            "Validation_End": str(val_dates[-1]),
+            "Training_Samples": len(train_raw),
+            "Validation_Samples": len(val_raw),
+            "Validation_Method": f"Chronological Split (2020-2024 Train, 2025 Val) - All Combinations (XGB: {len(all_xgb_combos)}/horizon, LSTM: {len(all_lstm_combos)}/horizon)",
+            "Primary_Metric": "Validation RMSE",
+            "LSTM_Patience": PATIENCE,
+            "LSTM_Max_Epochs": MAX_EPOCHS
+        })
+        save_incremental()
     
     scaler_tune = MinMaxScaler(feature_range=(0, 1))
     scaled_train = scaler_tune.fit_transform(train_raw)
@@ -227,156 +241,211 @@ def run_tuning(train_path=DATA_TRAIN_PATH):
         y_val_aktual = scaler_tune.inverse_transform(dummy_val)[:, 1]
 
         # --------------------------------------------------
-        # 1. TUNING SEMUA KOMBINASI XGBOOST (32 Kombinasi / Horizon)
+        # 1. TUNING SEMUA KOMBINASI XGBOOST (243 Kombinasi / Horizon)
         # --------------------------------------------------
         EXPERIMENT_STATE["current_model"] = f"XGBoost (H+{horizon})"
-        emit_log(f"🌲 [H+{horizon}] Menguji SEMUA {total_xgb_trials_per_h} Kombinasi Parameter XGBoost secara berurutan...")
         X_train_xgb = X_train.reshape(X_train.shape[0], -1)
         X_val_xgb = X_val.reshape(X_val.shape[0], -1)
         
         best_xgb_rmse = float('inf')
         best_xgb_combo = None
+        if resume:
+            for r in log_xgb:
+                if int(r["Horizon"]) == horizon and r.get("Status") == "Success" and r.get("Val_RMSE") is not None:
+                    if float(r["Val_RMSE"]) < best_xgb_rmse:
+                        best_xgb_rmse = float(r["Val_RMSE"])
+                        best_xgb_combo = {
+                            'n_estimators': int(r['N_Estimators']),
+                            'learning_rate': float(r['Learning_Rate']),
+                            'max_depth': int(r['Max_Depth']),
+                            'subsample': float(r['Subsample']),
+                            'colsample_bytree': float(r.get('Colsample_Bytree', 0.8))
+                        }
 
-        for trial_idx, test_params in enumerate(all_xgb_combos, start=1):
-            step_label = f"Kombinasi {trial_idx}/{total_xgb_trials_per_h}"
-            param_summary = f"n_est={test_params['n_estimators']}, lr={test_params['learning_rate']}, depth={test_params['max_depth']}, sub={test_params['subsample']}, col={test_params['colsample_bytree']}"
-            EXPERIMENT_STATE["current_step"] = f"XGB {step_label}"
-
-            start_time = time.time()
-            status, error_msg = "Success", ""
-            rmse = mae = mape = None
-            
-            try:
-                model_xgb = xgb.XGBRegressor(random_state=RANDOM_SEED, n_jobs=1, **test_params)
-                model_xgb.fit(X_train_xgb, y_train)
-                y_pred_scaled = model_xgb.predict(X_val_xgb)
-                
-                dummy_pred = np.zeros((len(y_pred_scaled), 2))
-                dummy_pred[:, 1] = y_pred_scaled
-                y_pred_asli = scaler_tune.inverse_transform(dummy_pred)[:, 1]
-                rmse, mae, mape = calculate_metrics(y_val_aktual, y_pred_asli)
-
-                if rmse < best_xgb_rmse:
-                    best_xgb_rmse = rmse
-                    best_xgb_combo = test_params
-            except Exception as e:
-                status, error_msg = "Failed", str(e)
-            
-            elapsed = round(time.time() - start_time, 2)
-            log_xgb.append({
-                "Horizon": horizon,
-                "Trial": trial_idx,
-                "Step": step_label,
-                "Tested_Param": param_summary,
-                "N_Estimators": test_params.get('n_estimators'),
-                "Learning_Rate": test_params.get('learning_rate'),
-                "Max_Depth": test_params.get('max_depth'),
-                "Subsample": test_params.get('subsample'),
-                "Colsample_Bytree": test_params.get('colsample_bytree'),
-                "Val_RMSE": rmse,
-                "Val_MAE": mae,
-                "Val_MAPE": mape,
-                "Training_Time_Sec": elapsed,
-                "Status": status,
-                "Error": error_msg
-            })
-            completed_steps += 1
+        done_xgb_h = sum(1 for h_done, _ in done_xgb if h_done == horizon)
+        if resume and done_xgb_h >= total_xgb_trials_per_h:
+            completed_steps += total_xgb_trials_per_h
             EXPERIMENT_STATE["progress_percent"] = int((completed_steps / total_all_steps) * 100)
-            emit_log(f"   [XGB H+{horizon} | {step_label}] ({param_summary}) ➔ Val RMSE: Rp {rmse:,.2f} ({elapsed}s)")
-            save_incremental()
+            emit_log(f"⏭️ [RESUME] XGBoost H+{horizon} sudah selesai ({done_xgb_h}/{total_xgb_trials_per_h}), dilewati. Terbaik: Val RMSE Rp {best_xgb_rmse:,.2f}")
+        else:
+            if resume and done_xgb_h > 0:
+                emit_log(f"🔄 [RESUME] Melanjutkan XGBoost H+{horizon} (melewati {done_xgb_h}/{total_xgb_trials_per_h} kombinasi yang sudah tersimpan)...")
+            else:
+                emit_log(f"🌲 [H+{horizon}] Menguji SEMUA {total_xgb_trials_per_h} Kombinasi Parameter XGBoost secara berurutan...")
 
-        emit_log(f"   ✅ Terbaik XGBoost H+{horizon}: {best_xgb_combo} (Val RMSE: Rp {best_xgb_rmse:,.2f})")
+            for trial_idx, test_params in enumerate(all_xgb_combos, start=1):
+                if (horizon, trial_idx) in done_xgb:
+                    completed_steps += 1
+                    continue
+
+                step_label = f"Kombinasi {trial_idx}/{total_xgb_trials_per_h}"
+                param_summary = f"n_est={test_params['n_estimators']}, lr={test_params['learning_rate']}, depth={test_params['max_depth']}, sub={test_params['subsample']}, col={test_params['colsample_bytree']}"
+                EXPERIMENT_STATE["current_step"] = f"XGB {step_label}"
+
+                start_time = time.time()
+                status, error_msg = "Success", ""
+                rmse = mae = mape = None
+                
+                try:
+                    model_xgb = xgb.XGBRegressor(random_state=RANDOM_SEED, n_jobs=1, **test_params)
+                    model_xgb.fit(X_train_xgb, y_train)
+                    y_pred_scaled = model_xgb.predict(X_val_xgb)
+                    
+                    dummy_pred = np.zeros((len(y_pred_scaled), 2))
+                    dummy_pred[:, 1] = y_pred_scaled
+                    y_pred_asli = scaler_tune.inverse_transform(dummy_pred)[:, 1]
+                    rmse, mae, mape = calculate_metrics(y_val_aktual, y_pred_asli)
+
+                    if rmse < best_xgb_rmse:
+                        best_xgb_rmse = rmse
+                        best_xgb_combo = test_params
+                except Exception as e:
+                    status, error_msg = "Failed", str(e)
+                
+                elapsed = round(time.time() - start_time, 2)
+                log_xgb.append({
+                    "Horizon": horizon,
+                    "Trial": trial_idx,
+                    "Step": step_label,
+                    "Tested_Param": param_summary,
+                    "N_Estimators": test_params.get('n_estimators'),
+                    "Learning_Rate": test_params.get('learning_rate'),
+                    "Max_Depth": test_params.get('max_depth'),
+                    "Subsample": test_params.get('subsample'),
+                    "Colsample_Bytree": test_params.get('colsample_bytree'),
+                    "Val_RMSE": rmse,
+                    "Val_MAE": mae,
+                    "Val_MAPE": mape,
+                    "Training_Time_Sec": elapsed,
+                    "Status": status,
+                    "Error": error_msg
+                })
+                completed_steps += 1
+                EXPERIMENT_STATE["progress_percent"] = int((completed_steps / total_all_steps) * 100)
+                rmse_str = f"Rp {rmse:,.2f}" if rmse is not None else f"FAILED ({error_msg})"
+                emit_log(f"   [XGB H+{horizon} | {step_label}] ({param_summary}) ➔ Val RMSE: {rmse_str} ({elapsed}s)")
+                save_incremental(write_excel=(trial_idx % 25 == 0 or trial_idx == total_xgb_trials_per_h))
+
+            emit_log(f"   ✅ Terbaik XGBoost H+{horizon}: {best_xgb_combo} (Val RMSE: Rp {best_xgb_rmse:,.2f})")
 
         # --------------------------------------------------
         # 2. TUNING SEMUA KOMBINASI LSTM (72 Kombinasi / Horizon)
         # --------------------------------------------------
         EXPERIMENT_STATE["current_model"] = f"LSTM (H+{horizon})"
-        emit_log(f"🧠 [H+{horizon}] Menguji SEMUA {total_lstm_trials_per_h} Kombinasi Parameter LSTM secara berurutan...")
-        
         best_lstm_rmse = float('inf')
         best_lstm_combo = None
+        if resume:
+            for r in log_lstm:
+                if int(r["Horizon"]) == horizon and r.get("Status") == "Success" and r.get("Val_RMSE") is not None:
+                    if float(r["Val_RMSE"]) < best_lstm_rmse:
+                        best_lstm_rmse = float(r["Val_RMSE"])
+                        best_lstm_combo = {
+                            'units': int(r['Units']),
+                            'dropout': float(r['Dropout']),
+                            'learning_rate': float(r['Learning_Rate']),
+                            'batch_size': int(r['Batch_Size']),
+                            'best_epoch': int(r['Best_Epoch'])
+                        }
 
-        for trial_idx, test_params in enumerate(all_lstm_combos, start=1):
-            step_label = f"Kombinasi {trial_idx}/{total_lstm_trials_per_h}"
-            param_summary = f"units={test_params['units']}, drop={test_params['dropout']}, lr={test_params['learning_rate']}, batch={test_params['batch_size']}"
-            EXPERIMENT_STATE["current_step"] = f"LSTM {step_label}"
-
-            tf.keras.backend.clear_session()
-            tf.random.set_seed(RANDOM_SEED)
-            
-            start_time = time.time()
-            status, error_msg = "Success", ""
-            rmse = mae = mape = best_epoch = None
-            
-            try:
-                model_lstm = Sequential([
-                    LSTM(test_params['units'], return_sequences=True, input_shape=(WINDOW_SIZE, 2)),
-                    Dropout(test_params['dropout']),
-                    LSTM(test_params['units'], return_sequences=False),
-                    Dropout(test_params['dropout']),
-                    Dense(25),
-                    Dense(1)
-                ])
-                model_lstm.compile(optimizer=Adam(learning_rate=test_params['learning_rate']), loss='mean_squared_error')
-                
-                es = EarlyStopping(monitor='val_loss', patience=PATIENCE, restore_best_weights=True)
-                history = model_lstm.fit(
-                    X_train, y_train,
-                    batch_size=test_params['batch_size'],
-                    epochs=MAX_EPOCHS,
-                    validation_data=(X_val, y_val),
-                    callbacks=[es],
-                    verbose=0
-                )
-                
-                if history.history.get('val_loss'):
-                    best_epoch = int(np.argmin(history.history['val_loss']) + 1)
-                else:
-                    best_epoch = MAX_EPOCHS
-                
-                y_pred_scaled = model_lstm.predict(X_val, verbose=0).flatten()
-                dummy_pred = np.zeros((len(y_pred_scaled), 2))
-                dummy_pred[:, 1] = y_pred_scaled
-                y_pred_asli = scaler_tune.inverse_transform(dummy_pred)[:, 1]
-                
-                rmse, mae, mape = calculate_metrics(y_val_aktual, y_pred_asli)
-
-                if rmse < best_lstm_rmse:
-                    best_lstm_rmse = rmse
-                    best_lstm_combo = {**test_params, 'best_epoch': best_epoch}
-            except Exception as e:
-                status, error_msg = "Failed", str(e)
-            
-            elapsed = round(time.time() - start_time, 2)
-            log_lstm.append({
-                "Horizon": horizon,
-                "Trial": trial_idx,
-                "Step": step_label,
-                "Tested_Param": param_summary,
-                "Units": test_params.get('units'),
-                "Dropout": test_params.get('dropout'),
-                "Learning_Rate": test_params.get('learning_rate'),
-                "Batch_Size": test_params.get('batch_size'),
-                "Best_Epoch": best_epoch,
-                "Max_Epochs": MAX_EPOCHS,
-                "Val_RMSE": rmse,
-                "Val_MAE": mae,
-                "Val_MAPE": mape,
-                "Training_Time_Sec": elapsed,
-                "Status": status,
-                "Error": error_msg
-            })
-            completed_steps += 1
+        done_lstm_h = sum(1 for h_done, _ in done_lstm if h_done == horizon)
+        if resume and done_lstm_h >= total_lstm_trials_per_h:
+            completed_steps += total_lstm_trials_per_h
             EXPERIMENT_STATE["progress_percent"] = int((completed_steps / total_all_steps) * 100)
-            emit_log(f"   [LSTM H+{horizon} | {step_label}] ({param_summary}, Epoch {best_epoch}) ➔ Val RMSE: Rp {rmse:,.2f} ({elapsed}s)")
-            save_incremental()
+            emit_log(f"⏭️ [RESUME] LSTM H+{horizon} sudah selesai ({done_lstm_h}/{total_lstm_trials_per_h}), dilewati. Terbaik: Val RMSE Rp {best_lstm_rmse:,.2f}")
+        else:
+            if resume and done_lstm_h > 0:
+                emit_log(f"🔄 [RESUME] Melanjutkan LSTM H+{horizon} (melewati {done_lstm_h}/{total_lstm_trials_per_h} kombinasi yang sudah tersimpan)...")
+            else:
+                emit_log(f"🧠 [H+{horizon}] Menguji SEMUA {total_lstm_trials_per_h} Kombinasi Parameter LSTM secara berurutan...")
 
-        emit_log(f"   ✅ Terbaik LSTM H+{horizon}: {best_lstm_combo} (Val RMSE: Rp {best_lstm_rmse:,.2f})")
+            for trial_idx, test_params in enumerate(all_lstm_combos, start=1):
+                if (horizon, trial_idx) in done_lstm:
+                    completed_steps += 1
+                    continue
+
+                step_label = f"Kombinasi {trial_idx}/{total_lstm_trials_per_h}"
+                param_summary = f"units={test_params['units']}, drop={test_params['dropout']}, lr={test_params['learning_rate']}, batch={test_params['batch_size']}"
+                EXPERIMENT_STATE["current_step"] = f"LSTM {step_label}"
+
+                tf.keras.backend.clear_session()
+                gc.collect()
+                tf.random.set_seed(RANDOM_SEED)
+                
+                start_time = time.time()
+                status, error_msg = "Success", ""
+                rmse = mae = mape = best_epoch = None
+                
+                try:
+                    model_lstm = Sequential([
+                        LSTM(test_params['units'], return_sequences=True, input_shape=(WINDOW_SIZE, 2)),
+                        Dropout(test_params['dropout']),
+                        LSTM(test_params['units'], return_sequences=False),
+                        Dropout(test_params['dropout']),
+                        Dense(25),
+                        Dense(1)
+                    ])
+                    model_lstm.compile(optimizer=Adam(learning_rate=test_params['learning_rate']), loss='mean_squared_error')
+                    
+                    es = EarlyStopping(monitor='val_loss', patience=PATIENCE, restore_best_weights=True)
+                    history = model_lstm.fit(
+                        X_train, y_train,
+                        batch_size=test_params['batch_size'],
+                        epochs=MAX_EPOCHS,
+                        validation_data=(X_val, y_val),
+                        callbacks=[es],
+                        verbose=0
+                    )
+                    
+                    if history.history.get('val_loss'):
+                        best_epoch = int(np.argmin(history.history['val_loss']) + 1)
+                    else:
+                        best_epoch = MAX_EPOCHS
+                    
+                    y_pred_scaled = model_lstm.predict(X_val, verbose=0).flatten()
+                    dummy_pred = np.zeros((len(y_pred_scaled), 2))
+                    dummy_pred[:, 1] = y_pred_scaled
+                    y_pred_asli = scaler_tune.inverse_transform(dummy_pred)[:, 1]
+                    
+                    rmse, mae, mape = calculate_metrics(y_val_aktual, y_pred_asli)
+
+                    if rmse < best_lstm_rmse:
+                        best_lstm_rmse = rmse
+                        best_lstm_combo = {**test_params, 'best_epoch': best_epoch}
+                except Exception as e:
+                    status, error_msg = "Failed", str(e)
+                
+                elapsed = round(time.time() - start_time, 2)
+                log_lstm.append({
+                    "Horizon": horizon,
+                    "Trial": trial_idx,
+                    "Step": step_label,
+                    "Tested_Param": param_summary,
+                    "Units": test_params.get('units'),
+                    "Dropout": test_params.get('dropout'),
+                    "Learning_Rate": test_params.get('learning_rate'),
+                    "Batch_Size": test_params.get('batch_size'),
+                    "Best_Epoch": best_epoch,
+                    "Max_Epochs": MAX_EPOCHS,
+                    "Val_RMSE": rmse,
+                    "Val_MAE": mae,
+                    "Val_MAPE": mape,
+                    "Training_Time_Sec": elapsed,
+                    "Status": status,
+                    "Error": error_msg
+                })
+                completed_steps += 1
+                EXPERIMENT_STATE["progress_percent"] = int((completed_steps / total_all_steps) * 100)
+                rmse_str = f"Rp {rmse:,.2f}" if rmse is not None else f"FAILED ({error_msg})"
+                emit_log(f"   [LSTM H+{horizon} | {step_label}] ({param_summary}, Epoch {best_epoch}) ➔ Val RMSE: {rmse_str} ({elapsed}s)")
+                save_incremental(write_excel=(trial_idx % 10 == 0 or trial_idx == total_lstm_trials_per_h))
+
+            emit_log(f"   ✅ Terbaik LSTM H+{horizon}: {best_lstm_combo} (Val RMSE: Rp {best_lstm_rmse:,.2f})")
 
 # ==========================================
 # TAHAP B: RETRAINING PENUH (100% 2020-2025) & SIMPAN MODEL (TANPA TESTING)
 # ==========================================
 def retrain_final_models(train_path=DATA_TRAIN_PATH):
+    log_best_params.clear()
     EXPERIMENT_STATE["phase"] = "Tahap B: Retraining 100% Data Training (2020-2025) & Simpan Model"
     emit_log("\n🚀 [TAHAP B] Memulai Retraining Penuh (2020-2025) menggunakan Best Parameter & Menyimpan Model...")
     df_xgb = pd.DataFrame(log_xgb)
@@ -480,6 +549,7 @@ def retrain_final_models(train_path=DATA_TRAIN_PATH):
             y_fold_train = y_train_full[train_index]
             
             tf.keras.backend.clear_session()
+            gc.collect()
             tf.random.set_seed(RANDOM_SEED)
             
             fold_lstm = Sequential([
@@ -516,34 +586,51 @@ def retrain_final_models(train_path=DATA_TRAIN_PATH):
     with open(BEST_PARAMS_JSON_PATH, 'w') as f:
         json.dump(saved_best_params_json, f, indent=4)
 
-def run_full_experiment(train_path=DATA_TRAIN_PATH, **_kwargs):
-    """ Menjalankan seluruh rangkaian eksperimen tuning & training final (tanpa testing) """
+def run_full_experiment(train_path=DATA_TRAIN_PATH, resume=True, **_kwargs):
+    """ Menjalankan eksperimen tuning & training final dengan dukungan auto-resume checkpoint """
     global log_dataset_info, log_lstm, log_xgb, log_best_params
     if EXPERIMENT_STATE["is_running"]:
         return
 
-    log_dataset_info.clear()
-    log_lstm.clear()
-    log_xgb.clear()
-    log_best_params.clear()
+    if resume and not log_xgb and not log_lstm:
+        load_persisted_experiment_state()
 
-    EXPERIMENT_STATE.update({
-        "is_running": True,
-        "status": "running",
-        "phase": "Inisialisasi Eksperimen Tuning & Training",
-        "current_horizon": None,
-        "current_model": "-",
-        "current_step": "-",
-        "progress_percent": 0,
-        "logs": [],
-        "dataset_info": [],
-        "xgb_experiments": [],
-        "lstm_experiments": [],
-        "best_parameters": []
-    })
+    can_resume = bool(
+        resume
+        and EXPERIMENT_STATE.get("status") != "completed"
+        and (len(log_xgb) > 0 or len(log_lstm) > 0)
+    )
+
+    if can_resume:
+        EXPERIMENT_STATE.update({
+            "is_running": True,
+            "status": "running",
+            "phase": "Melanjutkan Eksperimen dari Checkpoint Terakhir..."
+        })
+        emit_log(f"\n🔄 [RESUME] Melanjutkan eksperimen dari checkpoint terakhir (XGB: {len(log_xgb)}, LSTM: {len(log_lstm)})...")
+    else:
+        log_dataset_info.clear()
+        log_lstm.clear()
+        log_xgb.clear()
+        log_best_params.clear()
+
+        EXPERIMENT_STATE.update({
+            "is_running": True,
+            "status": "running",
+            "phase": "Inisialisasi Eksperimen Tuning & Training",
+            "current_horizon": None,
+            "current_model": "-",
+            "current_step": "-",
+            "progress_percent": 0,
+            "logs": [],
+            "dataset_info": [],
+            "xgb_experiments": [],
+            "lstm_experiments": [],
+            "best_parameters": []
+        })
 
     try:
-        run_tuning(train_path=train_path)
+        run_tuning(train_path=train_path, resume=can_resume)
         retrain_final_models(train_path=train_path)
         EXPERIMENT_STATE["progress_percent"] = 100
         EXPERIMENT_STATE["status"] = "completed"
@@ -561,4 +648,5 @@ def run_full_experiment(train_path=DATA_TRAIN_PATH, **_kwargs):
         EXPERIMENT_STATE["is_running"] = False
 
 if __name__ == '__main__':
-    run_full_experiment()
+    force_restart = "--restart" in sys.argv
+    run_full_experiment(resume=not force_restart)
